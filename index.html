@@ -1,0 +1,4870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SLOPE CRAFT — Interactive Linear Functions Game</title>
+  <style>
+:root {
+  --bg: #0b1020;
+  --bg-elev: #121a30;
+  --bg-card: #16203a;
+  --bg-card-hover: #1c294a;
+  --border: rgba(148, 163, 184, 0.18);
+  --border-strong: rgba(148, 163, 184, 0.32);
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+
+  --cyan: #22d3ee;       /* m = Rate of Change / Slope */
+  --cyan-soft: rgba(34, 211, 238, 0.14);
+  --amber: #fbbf24;      /* b = Initial Value / y-intercept */
+  --amber-soft: rgba(251, 191, 36, 0.14);
+  --green: #34d399;      /* Correct / Success */
+  --green-soft: rgba(52, 211, 153, 0.15);
+  --rose: #fb7185;       /* Error / Reject / Negative alert */
+  --rose-soft: rgba(251, 113, 133, 0.15);
+  --purple: #c084fc;     /* Secondary comparison line */
+  --purple-soft: rgba(192, 132, 252, 0.16);
+  --indigo: #6366f1;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+
+body.theme-light {
+  --bg: #f4f7fb;
+  --bg-elev: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.22);
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-dim: #64748b;
+
+  --cyan: #0284c7;
+  --cyan-soft: rgba(2, 132, 199, 0.12);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.12);
+  --rose: #e11d48;
+  --rose-soft: rgba(225, 29, 72, 0.12);
+  --purple: #9333ea;
+  --purple-soft: rgba(147, 51, 234, 0.12);
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.theme-dark {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.08), transparent 36%),
+    radial-gradient(circle at 88% 15%, rgba(251, 191, 36, 0.07), transparent 34%),
+    radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.08), transparent 42%);
+}
+
+#app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 20px 44px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Color utilities */
+.hl-m { color: var(--cyan); font-weight: 700; }
+.hl-b { color: var(--amber); font-weight: 700; }
+.hl-ok { color: var(--green); font-weight: 700; }
+.hl-err { color: var(--rose); font-weight: 700; }
+.eq-y, .eq-x { font-style: italic; font-weight: 700; }
+
+/* Topbar */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0 18px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow);
+}
+
+.brand-title {
+  display: block;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+}
+
+.brand-sub {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.topbar-nav {
+  display: flex;
+  gap: 6px;
+  background: var(--bg-elev);
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.nav-pill {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.nav-pill:hover {
+  color: var(--text);
+}
+
+.nav-pill.active {
+  background: var(--cyan-soft);
+  color: var(--cyan);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.star-icon { color: var(--amber); }
+.flame-icon { color: var(--cyan); }
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 1rem;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s ease, border-color 0.15s;
+}
+
+.icon-btn:hover {
+  border-color: var(--cyan);
+  transform: translateY(-1px);
+}
+
+/* Views */
+.view {
+  display: none;
+  animation: fadeIn 0.22s ease;
+}
+.view.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hero */
+.hero-banner {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 24px;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 26px 28px;
+  margin-bottom: 26px;
+  box-shadow: var(--shadow);
+}
+
+.eyebrow {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  margin-bottom: 8px;
+}
+
+.hero-copy h1 {
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+  line-height: 1.15;
+  margin-bottom: 10px;
+  letter-spacing: -0.02em;
+}
+
+.hero-desc {
+  color: var(--text-muted);
+  font-size: 0.98rem;
+  margin-bottom: 16px;
+  max-width: 60ch;
+}
+
+.eq-inline {
+  font-family: var(--font-mono);
+  background: var(--bg-elev);
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.legend-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.83rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.dot-m { background: var(--cyan); }
+.dot-b { background: var(--amber); }
+
+.hero-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-elev);
+  border-radius: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+}
+
+.hero-preview canvas {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  border-radius: 10px;
+}
+
+.hero-preview-caption {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Worlds Grid */
+.worlds-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.world-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.world-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--cyan);
+  box-shadow: var(--shadow);
+}
+
+.world-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.world-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+}
+
+.world-stars {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--amber);
+  background: var(--amber-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.world-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+}
+
+.world-card h3 {
+  font-size: 1.15rem;
+  margin-top: 2px;
+}
+
+.world-card p {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.world-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mini-tag {
+  font-size: 0.72rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.world-progress-bar {
+  height: 6px;
+  background: var(--bg-elev);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.world-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Mode Header */
+.mode-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.back-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.back-btn:hover {
+  border-color: var(--cyan);
+}
+
+.mode-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.mode-title-wrap h2 {
+  font-size: 1.3rem;
+}
+
+.level-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--cyan-soft);
+  color: var(--cyan);
+}
+
+.level-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.level-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.14s;
+}
+
+.level-dot:hover { border-color: var(--cyan); color: var(--text); }
+.level-dot.current { border-color: var(--cyan); background: var(--cyan-soft); color: var(--cyan); }
+.level-dot.cleared { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+
+/* Two-Column Workspace */
+.workspace-two-col {
+  display: grid;
+  grid-template-columns: minmax(340px, 1.15fr) minmax(320px, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.canvas-panel, .control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.canvas-panel {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.canvas-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.prop-badge {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.prop-badge.is-prop {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.toolbar-toggles {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: var(--bg-elev);
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-chip input {
+  accent-color: var(--cyan);
+}
+
+.canvas-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 540px;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.canvas-wrap canvas,
+.story-visual-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.canvas-hint-bar {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  background: var(--bg-elev);
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+/* Cards inside Control Panel */
+.mission-card,
+.equation-display-card,
+.sliders-card,
+.table-card,
+.story-step-card,
+.rule-builder {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+
+.mission-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+
+.mission-card h3 {
+  font-size: 1.08rem;
+  margin-bottom: 4px;
+}
+
+.mission-card p {
+  font-size: 0.89rem;
+  color: var(--text-muted);
+}
+
+.card-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.equation-big {
+  font-family: var(--font-mono);
+  font-size: 1.85rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.equation-mid {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.equation-breakdown {
+  margin-top: 8px;
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Sliders & Steppers */
+.control-group + .control-group {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.control-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.control-val {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stepper-row input[type="range"],
+.control-group input[type="range"] {
+  flex: 1;
+  width: 100%;
+  accent-color: var(--cyan);
+  cursor: pointer;
+}
+
+.group-b input[type="range"] {
+  accent-color: var(--amber);
+}
+
+.step-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.step-btn:hover { border-color: var(--cyan); }
+
+.quick-fracs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.frac-chip {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.frac-chip:hover, .frac-chip.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: var(--cyan-soft);
+}
+
+/* Buttons */
+.action-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.action-row.compact {
+  margin-top: 12px;
+}
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s, background 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+.btn-primary {
+  background: linear-gradient(135deg, #06b6d4, #3b82f6);
+  color: #ffffff;
+  flex: 1;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  flex: 1;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  color: #ffffff;
+  flex: 1;
+}
+
+.btn-ghost {
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+/* Feedback Box */
+.feedback-box {
+  min-height: 20px;
+  border-radius: 12px;
+  font-size: 0.89rem;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.feedback-box.show {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.feedback-box.success {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--text);
+}
+
+.feedback-box.error {
+  border-color: var(--rose);
+  background: var(--rose-soft);
+  color: var(--text);
+}
+
+.feedback-box.hint {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--text);
+}
+
+/* Function Factory Machine & Table */
+.machine-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.machine-port, .machine-core {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.machine-core {
+  flex: 1;
+  border-color: var(--cyan);
+}
+
+.port-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.port-val {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.machine-rule {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.machine-arrow {
+  color: var(--cyan);
+  font-weight: 800;
+}
+
+.machine-trace {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 6px 10px;
+  background: var(--bg-elev);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.fn-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+}
+
+.fn-table th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.fn-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.96rem;
+}
+
+.fn-table tr:last-child td { border-bottom: none; }
+.fn-table tr.row-active { background: var(--cyan-soft); }
+.fn-table tr.row-buggy { background: var(--rose-soft); }
+.fn-table tr.row-ok { background: var(--green-soft); }
+
+.table-input {
+  width: 92px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.table-input:focus, .math-input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px var(--cyan-soft);
+}
+
+.table-input.correct { border-color: var(--green); }
+.table-input.wrong { border-color: var(--rose); }
+
+.rule-inputs-row, .story-eq-builder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 800;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.math-input {
+  width: 78px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.math-input.input-m { border-color: var(--cyan); color: var(--cyan); }
+.math-input.input-b { border-color: var(--amber); color: var(--amber); }
+.math-input.input-wide { width: 130px; }
+
+.small-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.small-note code {
+  background: var(--bg-elev);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--cyan);
+}
+
+/* Story Builder */
+.story-prompt {
+  font-size: 0.95rem !important;
+  color: var(--text) !important;
+  margin-top: 6px;
+}
+
+.story-step-card.locked {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cyan-soft);
+  color: var(--cyan);
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.slot-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.slot-label {
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.q2-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.q2-unit {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.shortcut-insight {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--cyan-soft);
+  border: 1px solid var(--cyan);
+  font-size: 0.84rem;
+}
+
+.story-visual-stage {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.scrubber-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-elev);
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.scrubber-bar input[type="range"] {
+  flex: 1;
+  accent-color: var(--cyan);
+}
+
+.scrubber-val {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--cyan);
+  min-width: 56px;
+  text-align: right;
+}
+
+.sim-readout {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--cyan);
+}
+
+/* Domain Bouncer */
+.domain-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.bouncer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.gate-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.candidate-stage {
+  background: var(--bg-elev);
+  border: 2px dashed var(--border-strong);
+  border-radius: 14px;
+  padding: 24px 18px;
+  text-align: center;
+}
+
+.candidate-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--amber);
+  margin-bottom: 6px;
+}
+
+.candidate-value {
+  font-family: var(--font-mono);
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.candidate-result {
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.gate-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.log-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.log-item.log-ok { border-left: 4px solid var(--green); }
+.log-item.log-bad { border-left: 4px solid var(--rose); }
+
+.number-type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.choice-card {
+  background: var(--bg-elev);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.88rem;
+  transition: all 0.14s;
+}
+
+.choice-card:hover { border-color: var(--cyan); }
+.choice-card.selected { border-color: var(--cyan); background: var(--cyan-soft); }
+.choice-card.correct { border-color: var(--green); background: var(--green-soft); }
+.choice-card.wrong { border-color: var(--rose); background: var(--rose-soft); }
+
+.choice-sub {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* Continuous Inspector (Problem 9) */
+.rep-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.rep-box {
+  background: var(--bg-elev);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rep-box.selected {
+  border-color: var(--cyan);
+  background: var(--cyan-soft);
+}
+
+/* Blitz Mode */
+.blitz-hud {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.timer-pill.urgent {
+  border-color: var(--rose);
+  color: var(--rose);
+}
+
+.blitz-container {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.blitz-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.blitz-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.blitz-opt {
+  background: var(--bg-elev);
+  border: 2px solid var(--border);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 16px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+
+.blitz-opt:hover { border-color: var(--cyan); transform: translateY(-1px); }
+.blitz-opt.correct { border-color: var(--green); background: var(--green-soft); }
+.blitz-opt.wrong { border-color: var(--rose); background: var(--rose-soft); }
+
+.blitz-visual-mini {
+  max-width: 280px;
+  margin: 14px auto;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.blitz-visual-mini canvas {
+  width: 100%;
+  display: block;
+}
+
+/* Mastery Dashboard */
+.mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.mastery-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mastery-pct {
+  font-family: var(--font-mono);
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+/* Responsive */
+@media (max-width: 920px) {
+  .hero-banner,
+  .workspace-two-col,
+  .bouncer-grid,
+  .rep-compare-grid {
+    grid-template-columns: 1fr;
+  }
+  .blitz-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>
+</head>
+<body class="theme-dark">
+  <div id="app">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand" id="btn-home" role="button" tabindex="0" title="Return to Mission Map">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26">
+            <line x1="4" y1="28" x2="28" y2="28" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
+            <line x1="8" y1="4" x2="8" y2="28" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.5"/>
+            <path d="M4 24 L28 8" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+            <polyline points="8,21.3 17,21.3 17,15.3" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="2.5 2"/>
+            <circle cx="8" cy="21.3" r="3.5" fill="#fbbf24"/>
+            <circle cx="23" cy="11.3" r="3.2" fill="#22d3ee"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">SLOPE CRAFT</span>
+          <span class="brand-sub">Linear Functions Lab</span>
+        </div>
+      </div>
+
+      <nav class="topbar-nav" aria-label="Game modes">
+        <button class="nav-pill active" data-view="home">Mission Map</button>
+        <button class="nav-pill" data-view="sandbox">Sandbox Lab</button>
+        <button class="nav-pill" data-view="progress">Mastery</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="stat-chip" title="Total Stars Earned">
+          <span class="star-icon">★</span>
+          <span id="total-stars">0</span>
+        </div>
+        <div class="stat-chip streak-chip" title="Current Streak">
+          <span class="flame-icon">⚡</span>
+          <span id="streak-count">0</span>
+        </div>
+        <button class="icon-btn" id="btn-sound" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button class="icon-btn" id="btn-theme" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">☀️</button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Area -->
+    <main id="main-content">
+      <!-- HOME / MISSION MAP -->
+      <section id="view-home" class="view active">
+        <div class="hero-banner">
+          <div class="hero-copy">
+            <div class="eyebrow">8TH GRADE LINEAR FUNCTIONS • LESSONS 5-2 &amp; 5-3</div>
+            <h1>See the line. Feel the <span class="hl-m">rate</span>. Nail the <span class="hl-b">start</span>.</h1>
+            <p class="hero-desc">
+              Master <span class="eq-inline"><span class="eq-y">y</span> = <span class="hl-m">m</span><span class="eq-x">x</span> + <span class="hl-b">b</span></span> by steering laser beams, debugging function machines, modeling real-world stories, and guarding the domain gate.
+            </p>
+            <div class="legend-strip">
+              <div class="legend-pill pill-m">
+                <span class="dot dot-m"></span>
+                <span><strong>m</strong> = Rate of Change (Slope = Rise / Run)</span>
+              </div>
+              <div class="legend-pill pill-b">
+                <span class="dot dot-b"></span>
+                <span><strong>b</strong> = Initial Value (y-intercept when x = 0)</span>
+              </div>
+            </div>
+          </div>
+          <div class="hero-preview">
+            <canvas id="hero-canvas" width="320" height="220"></canvas>
+            <div class="hero-preview-caption" id="hero-eq-label"></div>
+          </div>
+        </div>
+
+        <div class="worlds-grid" id="worlds-grid">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </section>
+
+      <!-- WORLD 1: BEAM ALIGN -->
+      <section id="view-beam" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>World 1: Beam Align</h2>
+            <span class="level-badge" id="beam-level-badge">Level 1 / 8</span>
+          </div>
+          <div class="level-dots" id="beam-level-dots"></div>
+        </div>
+
+        <div class="workspace-two-col">
+          <div class="canvas-panel">
+            <div class="canvas-toolbar">
+              <div class="prop-badge" id="beam-prop-badge">Nonproportional</div>
+              <div class="toolbar-toggles">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="beam-show-stairs" checked />
+                  <span>Slope Stairs</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="beam-show-ghost" />
+                  <span>Compare y = mx</span>
+                </label>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="beam-canvas"></canvas>
+            </div>
+            <div class="canvas-hint-bar" id="beam-canvas-tip">
+              Drag the <span class="hl-b">amber y-intercept pin</span> to shift the start, and the <span class="hl-m">cyan slope handle</span> to tilt the beam!
+            </div>
+          </div>
+
+          <div class="control-panel">
+            <div class="mission-card">
+              <div class="mission-tag" id="beam-mode-tag">INTERACTIVE AIM</div>
+              <h3 id="beam-mission-title">Lock onto all glowing beacons</h3>
+              <p id="beam-mission-desc">Align your laser beam so it passes directly through every beacon on the grid.</p>
+            </div>
+
+            <div class="equation-display-card">
+              <div class="card-label">YOUR LINEAR EQUATION</div>
+              <div class="equation-big" id="beam-equation-display">y = x</div>
+              <div class="equation-breakdown" id="beam-equation-breakdown"></div>
+            </div>
+
+            <div class="sliders-card">
+              <div class="control-group group-m">
+                <div class="control-head">
+                  <label for="beam-m-slider">Rate of Change (<span class="hl-m">m</span>)</label>
+                  <span class="control-val hl-m" id="beam-m-val">1</span>
+                </div>
+                <div class="stepper-row">
+                  <button class="step-btn" id="beam-m-dec">−</button>
+                  <input type="range" id="beam-m-slider" min="-5" max="5" step="0.5" value="1" />
+                  <button class="step-btn" id="beam-m-inc">+</button>
+                </div>
+                <div class="quick-fracs" id="beam-m-presets"></div>
+              </div>
+
+              <div class="control-group group-b">
+                <div class="control-head">
+                  <label for="beam-b-slider">Initial Value (<span class="hl-b">b</span>)</label>
+                  <span class="control-val hl-b" id="beam-b-val">0</span>
+                </div>
+                <div class="stepper-row">
+                  <button class="step-btn" id="beam-b-dec">−</button>
+                  <input type="range" id="beam-b-slider" min="-7" max="7" step="1" value="0" />
+                  <button class="step-btn" id="beam-b-inc">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="feedback-box" id="beam-feedback"></div>
+
+            <div class="action-row">
+              <button class="btn btn-ghost" id="beam-hint-btn">💡 Hint</button>
+              <button class="btn btn-primary" id="beam-check-btn">⚡ Fire Beam</button>
+              <button class="btn btn-success hidden" id="beam-next-btn">Next Level →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORLD 2: FUNCTION FACTORY -->
+      <section id="view-factory" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>World 2: Function Factory</h2>
+            <span class="level-badge" id="factory-level-badge">Level 1 / 7</span>
+          </div>
+          <div class="level-dots" id="factory-level-dots"></div>
+        </div>
+
+        <div class="workspace-two-col">
+          <div class="control-panel">
+            <div class="mission-card">
+              <div class="mission-tag" id="factory-mode-tag">FUNCTION TABLE</div>
+              <h3 id="factory-title">Power the Function Machine</h3>
+              <p id="factory-desc"></p>
+            </div>
+
+            <!-- Animated Machine Visualizer -->
+            <div class="machine-box" id="factory-machine">
+              <div class="machine-port port-in">
+                <span class="port-label">INPUT x</span>
+                <span class="port-val" id="machine-in">?</span>
+              </div>
+              <div class="machine-arrow">➜</div>
+              <div class="machine-core">
+                <span class="port-label">RULE</span>
+                <div class="machine-rule" id="machine-rule">y = 2x + 1</div>
+              </div>
+              <div class="machine-arrow">➜</div>
+              <div class="machine-port port-out">
+                <span class="port-label">OUTPUT y</span>
+                <span class="port-val" id="machine-out">?</span>
+              </div>
+            </div>
+            <div class="machine-trace" id="machine-trace">Select any row to watch how the rule transforms x into y.</div>
+
+            <!-- Table Area -->
+            <div class="table-card">
+              <table class="fn-table" id="factory-table">
+                <thead>
+                  <tr>
+                    <th>Input, x</th>
+                    <th>Output, y</th>
+                    <th class="delta-col">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="factory-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Rule Deduction Controls -->
+            <div class="rule-builder hidden" id="factory-rule-builder">
+              <div class="card-label">BUILD THE LINEAR RULE</div>
+              <div class="rule-inputs-row">
+                <span class="eq-y">y</span> =
+                <input type="text" class="math-input input-m" id="factory-input-m" placeholder="m" aria-label="Rate of change m" />
+                <span class="eq-x">x</span> +
+                <input type="text" class="math-input input-b" id="factory-input-b" placeholder="b" aria-label="Initial value b" />
+              </div>
+              <div class="small-note">Tip: You can type decimals like <code>0.5</code>, fractions like <code>1/2</code>, or negative numbers like <code>-3</code>.</div>
+            </div>
+
+            <div class="feedback-box" id="factory-feedback"></div>
+
+            <div class="action-row">
+              <button class="btn btn-ghost" id="factory-hint-btn">💡 Hint</button>
+              <button class="btn btn-primary" id="factory-check-btn">Check Machine</button>
+              <button class="btn btn-success hidden" id="factory-next-btn">Next Level →</button>
+            </div>
+          </div>
+
+          <div class="canvas-panel">
+            <div class="canvas-toolbar">
+              <div class="prop-badge" id="factory-graph-status">Live Coordinate View</div>
+              <div class="small-note">Each valid table row plots a glowing point!</div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="factory-canvas"></canvas>
+            </div>
+            <div class="canvas-hint-bar" id="factory-canvas-tip">
+              Watch how every (x, y) row in a linear function lines up on a single straight line!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORLD 3: STORY BUILDER -->
+      <section id="view-story" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>World 3: Story Builder</h2>
+            <span class="level-badge" id="story-level-badge">Level 1 / 6</span>
+          </div>
+          <div class="level-dots" id="story-level-dots"></div>
+        </div>
+
+        <div class="workspace-two-col">
+          <div class="control-panel">
+            <div class="mission-card story-card">
+              <div class="mission-tag" id="story-tag">REAL-WORLD MODEL</div>
+              <h3 id="story-title">Baby Giraffe Growth</h3>
+              <p class="story-prompt" id="story-prompt"></p>
+            </div>
+
+            <!-- Step 1 -->
+            <div class="story-step-card" id="story-step-1">
+              <div class="step-header">
+                <span class="step-num">1</span>
+                <span>Construct the linear function from the story</span>
+              </div>
+              <div class="story-eq-builder">
+                <span class="eq-var-y" id="story-var-y">h</span> =
+                <div class="slot-wrap">
+                  <span class="slot-label hl-m">Rate (m)</span>
+                  <input type="text" class="math-input input-m" id="story-input-m" placeholder="m" />
+                </div>
+                <span class="eq-var-x" id="story-var-x">m</span> +
+                <div class="slot-wrap">
+                  <span class="slot-label hl-b">Start (b)</span>
+                  <input type="text" class="math-input input-b" id="story-input-b" placeholder="b" />
+                </div>
+              </div>
+              <div class="small-note" id="story-sign-tip">Watch whether the quantity is growing (+) or draining/dropping (−)!</div>
+              <div class="action-row compact">
+                <button class="btn btn-ghost" id="story-hint-1">💡 Hint</button>
+                <button class="btn btn-primary" id="story-check-1">Lock Equation</button>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="story-step-card locked" id="story-step-2">
+              <div class="step-header">
+                <span class="step-num">2</span>
+                <span id="story-q2-label">Use your model to answer the challenge</span>
+              </div>
+              <p class="story-q2-text" id="story-q2-text"></p>
+              <div class="q2-answer-row">
+                <input type="text" class="math-input input-wide" id="story-input-q2" placeholder="Your answer" />
+                <span class="q2-unit" id="story-q2-unit">ft</span>
+                <button class="btn btn-primary" id="story-check-2">Submit</button>
+              </div>
+              <div class="shortcut-insight hidden" id="story-shortcut"></div>
+            </div>
+
+            <div class="feedback-box" id="story-feedback"></div>
+
+            <div class="action-row">
+              <button class="btn btn-success hidden" id="story-next-btn">Next Story →</button>
+            </div>
+          </div>
+
+          <!-- Interactive Live Visual Simulation -->
+          <div class="canvas-panel">
+            <div class="canvas-toolbar">
+              <div class="prop-badge" id="story-sim-badge">Interactive Simulation</div>
+              <div class="sim-readout" id="story-sim-readout">x = 0 → y = 0</div>
+            </div>
+            <div class="story-visual-stage" id="story-visual-stage">
+              <canvas id="story-sim-canvas"></canvas>
+            </div>
+            <div class="scrubber-bar">
+              <label for="story-scrubber" id="story-scrubber-label">Explore Input (x):</label>
+              <input type="range" id="story-scrubber" min="0" max="12" step="1" value="0" />
+              <span class="scrubber-val" id="story-scrubber-val">0</span>
+            </div>
+            <div class="canvas-hint-bar" id="story-canvas-tip">
+              Drag the slider to watch how the starting value (b) and constant rate (m) drive the real-world model!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WORLD 4: DOMAIN BOUNCER -->
+      <section id="view-domain" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>World 4: Domain Bouncer</h2>
+            <span class="level-badge" id="domain-level-badge">Level 1 / 5</span>
+          </div>
+          <div class="level-dots" id="domain-level-dots"></div>
+        </div>
+
+        <div class="domain-layout" id="domain-stage"></div>
+      </section>
+
+      <!-- WORLD 5: LINEAR BLITZ -->
+      <section id="view-blitz" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>World 5: Linear Blitz</h2>
+            <span class="level-badge" id="blitz-mode-badge">Arcade Challenge</span>
+          </div>
+          <div class="blitz-hud">
+            <div class="hud-pill">Score: <strong id="blitz-score">0</strong></div>
+            <div class="hud-pill">Combo: <strong id="blitz-combo">×1</strong></div>
+            <div class="hud-pill timer-pill" id="blitz-timer-pill">⏱ <strong id="blitz-timer">90s</strong></div>
+          </div>
+        </div>
+
+        <div class="blitz-container" id="blitz-container"></div>
+      </section>
+
+      <!-- SANDBOX LAB -->
+      <section id="view-sandbox" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>Free Sandbox Lab</h2>
+            <span class="level-badge">Experiment Freely</span>
+          </div>
+        </div>
+
+        <div class="workspace-two-col">
+          <div class="canvas-panel">
+            <div class="canvas-toolbar">
+              <div class="prop-badge" id="sandbox-prop-badge">Nonproportional</div>
+              <div class="toolbar-toggles">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="sb-stairs" checked />
+                  <span>Slope Stairs</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="sb-line2" />
+                  <span>Compare 2nd Line</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="sb-discrete" />
+                  <span>Whole # Only</span>
+                </label>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="sandbox-canvas"></canvas>
+            </div>
+            <div class="canvas-hint-bar">
+              Drag the <span class="hl-b">amber dot</span> on the y-axis or the <span class="hl-m">cyan slope handle</span> directly on the graph!
+            </div>
+          </div>
+
+          <div class="control-panel">
+            <div class="equation-display-card">
+              <div class="card-label">LINE 1 (PRIMARY)</div>
+              <div class="equation-big" id="sb-eq-1">y = 1/2x + 1</div>
+              <div class="equation-breakdown" id="sb-breakdown-1"></div>
+            </div>
+
+            <div class="sliders-card">
+              <div class="control-group group-m">
+                <div class="control-head">
+                  <label>Slope (<span class="hl-m">m₁</span>)</label>
+                  <span class="control-val hl-m" id="sb-m1-val">1/2</span>
+                </div>
+                <input type="range" id="sb-m1" min="-4" max="4" step="0.25" value="0.5" />
+              </div>
+              <div class="control-group group-b">
+                <div class="control-head">
+                  <label>Initial Value (<span class="hl-b">b₁</span>)</label>
+                  <span class="control-val hl-b" id="sb-b1-val">1</span>
+                </div>
+                <input type="range" id="sb-b1" min="-7" max="7" step="0.5" value="1" />
+              </div>
+            </div>
+
+            <div class="sliders-card hidden" id="sb-line2-controls">
+              <div class="card-label" style="color: var(--purple)">LINE 2 (COMPARISON)</div>
+              <div class="equation-mid" id="sb-eq-2">y = 1/2x - 2</div>
+              <div class="control-group">
+                <div class="control-head">
+                  <label>Slope (m₂)</label>
+                  <span class="control-val" style="color: var(--purple)" id="sb-m2-val">1/2</span>
+                </div>
+                <input type="range" id="sb-m2" min="-4" max="4" step="0.25" value="0.5" />
+              </div>
+              <div class="control-group">
+                <div class="control-head">
+                  <label>Initial Value (b₂)</label>
+                  <span class="control-val" style="color: var(--purple)" id="sb-b2-val">-2</span>
+                </div>
+                <input type="range" id="sb-b2" min="-7" max="7" step="0.5" value="-2" />
+              </div>
+              <div class="small-note" id="sb-relation-note"></div>
+            </div>
+
+            <div class="table-card">
+              <div class="card-label">LIVE FUNCTION TABLE (LINE 1)</div>
+              <table class="fn-table compact-table">
+                <thead>
+                  <tr><th>x</th><th>y</th><th>Δy per +1x</th></tr>
+                </thead>
+                <tbody id="sb-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MASTERY / PROGRESS DASHBOARD -->
+      <section id="view-progress" class="view">
+        <div class="mode-header">
+          <button class="back-btn" data-view="home">← Missions</button>
+          <div class="mode-title-wrap">
+            <h2>Mastery Dashboard</h2>
+            <span class="level-badge">Lessons 5-2 &amp; 5-3 Skills</span>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btn-reset-progress">Reset Progress</button>
+        </div>
+
+        <div class="mastery-grid" id="mastery-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+// Synthesized Web Audio sound effects (zero external dependencies)
+window.AudioFX = (() => {
+  let ctx = null;
+  let enabled = true;
+
+  function ensureCtx() {
+    if (!enabled) return null;
+    if (!ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) ctx = new AudioCtx();
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function tone(freq, duration = 0.1, type = 'sine', gainVal = 0.08, delay = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  return {
+    isEnabled: () => enabled,
+    setEnabled: (v) => { enabled = !!v; },
+    toggle: () => {
+      enabled = !enabled;
+      if (enabled) tone(520, 0.07, 'triangle', 0.06);
+      return enabled;
+    },
+    tick() {
+      tone(660, 0.035, 'triangle', 0.035);
+    },
+    snap() {
+      tone(440, 0.05, 'sine', 0.045);
+      tone(660, 0.06, 'sine', 0.04, 0.03);
+    },
+    success() {
+      tone(523.25, 0.12, 'triangle', 0.09, 0);
+      tone(659.25, 0.12, 'triangle', 0.09, 0.08);
+      tone(783.99, 0.2, 'triangle', 0.1, 0.16);
+      tone(1046.5, 0.28, 'sine', 0.09, 0.24);
+    },
+    correct() {
+      tone(587.33, 0.09, 'triangle', 0.08, 0);
+      tone(880, 0.14, 'triangle', 0.08, 0.07);
+    },
+    error() {
+      tone(220, 0.13, 'sawtooth', 0.055, 0);
+      tone(175, 0.18, 'sawtooth', 0.055, 0.1);
+    },
+    hint() {
+      tone(440, 0.09, 'sine', 0.06, 0);
+      tone(554.37, 0.12, 'sine', 0.06, 0.07);
+    }
+  };
+})();
+
+
+// Math formatting, parsing, and slope/fraction utilities
+window.MathUtils = (() => {
+  function gcd(a, b) {
+    a = Math.abs(Math.round(a));
+    b = Math.abs(Math.round(b));
+    while (b !== 0) {
+      const t = b;
+      b = a % b;
+      a = t;
+    }
+    return a || 1;
+  }
+
+  function approxEqual(a, b, eps = 1e-4) {
+    return Math.abs(a - b) <= eps;
+  }
+
+  // Parse user-typed numbers including fractions ("-2/3"), mixed numbers ("6 1/2"), decimals, commas ("3,000"), or $ signs
+  function parseNumber(raw) {
+    if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
+    if (raw == null) return NaN;
+    let s = String(raw).trim()
+      .replace(/−/g, '-')
+      .replace(/\$/g, '')
+      .replace(/,/g, '')
+      .trim();
+    if (!s) return NaN;
+
+    // Mixed number like "6 1/2" or "-6 1/2"
+    const mixed = s.match(/^([+-]?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+    if (mixed) {
+      const whole = parseInt(mixed[1], 10);
+      const num = parseInt(mixed[2], 10);
+      const den = parseInt(mixed[3], 10);
+      if (den === 0) return NaN;
+      const sign = mixed[1].startsWith('-') ? -1 : 1;
+      return whole + sign * (num / den);
+    }
+
+    // Simple fraction like "-1/2" or "3/4"
+    const frac = s.match(/^([+-]?\d+(?:\.\d+)?)\s*\/\s*([+-]?\d+(?:\.\d+)?)$/);
+    if (frac) {
+      const num = parseFloat(frac[1]);
+      const den = parseFloat(frac[2]);
+      if (den === 0) return NaN;
+      return num / den;
+    }
+
+    // Plain decimal/integer
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    return parseFloat(s);
+  }
+
+  // Convert float to clean { num, den } fraction if close to a small denominator (<= 12)
+  function toFraction(val, maxDen = 12) {
+    if (!Number.isFinite(val)) return { num: 0, den: 1 };
+    if (Math.abs(val) < 1e-9) return { num: 0, den: 1 };
+    const sign = val < 0 ? -1 : 1;
+    const abs = Math.abs(val);
+    if (Math.abs(abs - Math.round(abs)) < 1e-6) {
+      return { num: sign * Math.round(abs), den: 1 };
+    }
+    let bestNum = Math.round(abs);
+    let bestDen = 1;
+    let bestErr = Math.abs(abs - bestNum);
+    for (let d = 2; d <= maxDen; d++) {
+      const n = Math.round(abs * d);
+      const err = Math.abs(abs - n / d);
+      if (err < bestErr - 1e-7) {
+        bestErr = err;
+        bestNum = n;
+        bestDen = d;
+      }
+    }
+    if (bestErr < 1e-4) {
+      const g = gcd(bestNum, bestDen);
+      return { num: sign * (bestNum / g), den: bestDen / g };
+    }
+    return null;
+  }
+
+  // Format number nicely as integer, fraction, or compact decimal
+  function formatNum(val, preferDecimal = false) {
+    if (!Number.isFinite(val)) return '?';
+    if (Math.abs(val) < 1e-9) return '0';
+    if (Math.abs(val - Math.round(val)) < 1e-6) {
+      return String(Math.round(val));
+    }
+    if (!preferDecimal) {
+      const f = toFraction(val, 10);
+      if (f && f.den > 1 && f.den <= 8) {
+        return `${f.num}/${f.den}`;
+      }
+    }
+    return Number(val.toFixed(3)).toString();
+  }
+
+  function formatPlainEquation(m, b, varY = 'y', varX = 'x', preferDecimal = false) {
+    const mZero = approxEqual(m, 0);
+    const bZero = approxEqual(b, 0);
+    let rhs = '';
+
+    if (mZero) {
+      rhs = formatNum(b, preferDecimal);
+    } else {
+      let mStr = '';
+      if (approxEqual(m, 1)) mStr = '';
+      else if (approxEqual(m, -1)) mStr = '-';
+      else mStr = formatNum(m, preferDecimal);
+
+      rhs = `${mStr}${varX}`;
+      if (!bZero) {
+        const sign = b > 0 ? ' + ' : ' − ';
+        rhs += `${sign}${formatNum(Math.abs(b), preferDecimal)}`;
+      }
+    }
+    return `${varY} = ${rhs}`;
+  }
+
+  // Color-coded HTML equation with m in cyan and b in amber
+  function formatColorEquation(m, b, varY = 'y', varX = 'x', preferDecimal = false) {
+    const mZero = approxEqual(m, 0);
+    const bZero = approxEqual(b, 0);
+    let html = `<span class="eq-y">${varY}</span> = `;
+
+    if (mZero) {
+      html += `<span class="hl-b">${formatNum(b, preferDecimal)}</span>`;
+      return html;
+    }
+
+    let mDisplay = '';
+    if (approxEqual(m, 1)) mDisplay = '<span class="hl-m">1</span>';
+    else if (approxEqual(m, -1)) mDisplay = '<span class="hl-m">−1</span>';
+    else mDisplay = `<span class="hl-m">${formatNum(m, preferDecimal).replace('-', '−')}</span>`;
+
+    // Show implicit 1 cleanly except keep m colored when 1/-1? Even better: show crisp standard math
+    if (approxEqual(m, 1)) {
+      html += `<span class="hl-m"></span><span class="eq-x">${varX}</span>`;
+    } else if (approxEqual(m, -1)) {
+      html += `<span class="hl-m">−</span><span class="eq-x">${varX}</span>`;
+    } else {
+      html += `${mDisplay}<span class="eq-x">${varX}</span>`;
+    }
+
+    if (!bZero) {
+      const sign = b > 0 ? ' + ' : ' − ';
+      html += `${sign}<span class="hl-b">${formatNum(Math.abs(b), preferDecimal)}</span>`;
+    }
+    return html;
+  }
+
+  // Decompose slope m into clean integer rise and positive integer run for staircase drawing
+  function getRiseRun(m) {
+    if (approxEqual(m, 0)) return { rise: 0, run: 1 };
+    const f = toFraction(m, 8);
+    if (f) {
+      return { rise: f.num, run: f.den };
+    }
+    return { rise: Number(m.toFixed(2)), run: 1 };
+  }
+
+  return {
+    gcd,
+    approxEqual,
+    parseNumber,
+    toFraction,
+    formatNum,
+    formatPlainEquation,
+    formatColorEquation,
+    getRiseRun
+  };
+})();
+
+
+// Interactive HiDPI Coordinate Plane Canvas Engine
+window.GraphEngine = (() => {
+  function getPalette() {
+    const isLight = document.body.classList.contains('theme-light');
+    return isLight ? {
+      bg: '#ffffff',
+      grid: 'rgba(15, 23, 42, 0.08)',
+      gridMajor: 'rgba(15, 23, 42, 0.15)',
+      axis: '#334155',
+      label: '#64748b',
+      beam: '#0284c7',
+      beamGlow: 'rgba(2, 132, 199, 0.22)',
+      intercept: '#d97706',
+      stair: '#ea580c',
+      ghost: 'rgba(100, 116, 139, 0.45)',
+      line2: '#9333ea',
+      beacon: '#f59e0b',
+      beaconHit: '#059669',
+      pointOk: '#059669',
+      pointBad: '#e11d48',
+      textOnChip: '#ffffff'
+    } : {
+      bg: '#0e1629',
+      grid: 'rgba(148, 163, 184, 0.11)',
+      gridMajor: 'rgba(148, 163, 184, 0.2)',
+      axis: '#94a3b8',
+      label: '#64748b',
+      beam: '#22d3ee',
+      beamGlow: 'rgba(34, 211, 238, 0.28)',
+      intercept: '#fbbf24',
+      stair: '#fb923c',
+      ghost: 'rgba(148, 163, 184, 0.4)',
+      line2: '#c084fc',
+      beacon: '#fbbf24',
+      beaconHit: '#34d399',
+      pointOk: '#34d399',
+      pointBad: '#fb7185',
+      textOnChip: '#0b1020'
+    };
+  }
+
+  class CoordinateGraph {
+    constructor(canvas, opts = {}) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.minX = opts.minX ?? -8;
+      this.maxX = opts.maxX ?? 8;
+      this.minY = opts.minY ?? -8;
+      this.maxY = opts.maxY ?? 8;
+
+      this.m = opts.m ?? 1;
+      this.b = opts.b ?? 0;
+      this.showLine = opts.showLine ?? true;
+      this.showStairs = opts.showStairs ?? true;
+      this.showGhostProportional = opts.showGhostProportional ?? false;
+      this.showInterceptLabel = opts.showInterceptLabel ?? true;
+      this.interactive = opts.interactive ?? false;
+      this.discreteOnly = opts.discreteOnly ?? false;
+      this.stepSnap = opts.stepSnap ?? 0.5;
+      this.allowFractionalSlope = opts.allowFractionalSlope ?? true;
+
+      // Secondary line (for Sandbox comparison)
+      this.line2 = null; // { m, b }
+
+      // Beacons [{ x, y }]
+      this.beacons = [];
+      // Plotted table points [{ x, y, status: 'ok'|'bad'|'neutral', label? }]
+      this.points = [];
+      // Optional true reference line (e.g. for showing Kai's error or solved beam)
+      this.referenceLine = null; // { m, b, dashed: true, color? }
+      // Hint triangle overlay
+      this.hintPoints = null; // [p1, p2]
+
+      this.onChange = opts.onChange || null;
+      this.dragging = null; // 'b' | 'm' | null
+      this.hovering = null;
+      this.particles = [];
+      this._raf = null;
+
+      this._bindEvents();
+      this.resize();
+    }
+
+    resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      const w = Math.max(200, Math.round(rect.width || this.canvas.width || 400));
+      const h = Math.max(200, Math.round(rect.height || this.canvas.height || 400));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.w = w;
+      this.h = h;
+      this.pad = 28;
+      this.draw();
+    }
+
+    toPxX(x) {
+      return this.pad + ((x - this.minX) / (this.maxX - this.minX)) * (this.w - this.pad * 2);
+    }
+
+    toPxY(y) {
+      return this.h - this.pad - ((y - this.minY) / (this.maxY - this.minY)) * (this.h - this.pad * 2);
+    }
+
+    toMathX(px) {
+      return this.minX + ((px - this.pad) / (this.w - this.pad * 2)) * (this.maxX - this.minX);
+    }
+
+    toMathY(py) {
+      return this.minY + ((this.h - this.pad - py) / (this.h - this.pad * 2)) * (this.maxY - this.minY);
+    }
+
+    getSlopeHandlePos() {
+      const { rise, run } = MathUtils.getRiseRun(this.m);
+      let hx = run;
+      let hy = this.b + rise;
+      // If handle goes off grid, try negative direction or clamp to x=1 or x=2
+      if (hx > this.maxX - 1 || hy > this.maxY - 0.8 || hy < this.minY + 0.8) {
+        hx = -run;
+        hy = this.b - rise;
+      }
+      if (hx < this.minX + 1 || hy > this.maxY - 0.8 || hy < this.minY + 0.8) {
+        hx = 1;
+        hy = this.b + this.m;
+        if (hy > this.maxY - 0.5 || hy < this.minY + 0.5) {
+          hx = -1;
+          hy = this.b - this.m;
+        }
+      }
+      return { x: hx, y: hy };
+    }
+
+    _getPointerPos(e) {
+      const rect = this.canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    _hitTest(px, py) {
+      if (!this.interactive || !this.showLine) return null;
+      const bx = this.toPxX(0);
+      const by = this.toPxY(this.b);
+      if (Math.hypot(px - bx, py - by) <= 18) return 'b';
+
+      const sh = this.getSlopeHandlePos();
+      const sx = this.toPxX(sh.x);
+      const sy = this.toPxY(sh.y);
+      if (Math.hypot(px - sx, py - sy) <= 18) return 'm';
+      return null;
+    }
+
+    _bindEvents() {
+      const onDown = (e) => {
+        if (!this.interactive) return;
+        const p = this._getPointerPos(e);
+        const hit = this._hitTest(p.x, p.y);
+        if (hit) {
+          e.preventDefault();
+          this.dragging = hit;
+          this.canvas.style.cursor = 'grabbing';
+          AudioFX.tick();
+        }
+      };
+
+      const onMove = (e) => {
+        if (!this.interactive) return;
+        const p = this._getPointerPos(e);
+        if (!this.dragging) {
+          const hit = this._hitTest(p.x, p.y);
+          this.hovering = hit;
+          this.canvas.style.cursor = hit ? 'grab' : 'default';
+          this.draw();
+          return;
+        }
+        e.preventDefault();
+        if (this.dragging === 'b') {
+          let ny = Math.round(this.toMathY(p.y) * 2) / 2;
+          // Prefer integer snap unless stepSnap < 1
+          if (this.stepSnap >= 1) ny = Math.round(ny);
+          ny = Math.max(this.minY + 1, Math.min(this.maxY - 1, ny));
+          if (!MathUtils.approxEqual(ny, this.b)) {
+            this.b = ny;
+            AudioFX.tick();
+            if (this.onChange) this.onChange(this.m, this.b);
+            this.draw();
+          }
+        } else if (this.dragging === 'm') {
+          let mx = Math.round(this.toMathX(p.x));
+          let my = Math.round(this.toMathY(p.y));
+          if (mx === 0) mx = p.x >= this.toPxX(0) ? 1 : -1;
+          mx = Math.max(-4, Math.min(4, mx));
+          my = Math.max(this.minY + 1, Math.min(this.maxY - 1, my));
+          let newM = (my - this.b) / mx;
+          if (!this.allowFractionalSlope) {
+            newM = Math.round(newM);
+          } else {
+            // Snap cleanly to halves, thirds, quarters, or integers
+            const f = MathUtils.toFraction(newM, 4);
+            if (f) newM = f.num / f.den;
+            else newM = Math.round(newM * 2) / 2;
+          }
+          newM = Math.max(-5, Math.min(5, newM));
+          if (!MathUtils.approxEqual(newM, this.m)) {
+            this.m = newM;
+            AudioFX.tick();
+            if (this.onChange) this.onChange(this.m, this.b);
+            this.draw();
+          }
+        }
+      };
+
+      const onUp = () => {
+        if (this.dragging) {
+          this.dragging = null;
+          this.canvas.style.cursor = 'default';
+          this.draw();
+        }
+      };
+
+      this.canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      this.canvas.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    burst(mathPoints) {
+      const pal = getPalette();
+      for (const pt of mathPoints) {
+        const cx = this.toPxX(pt.x);
+        const cy = this.toPxY(pt.y);
+        for (let i = 0; i < 16; i++) {
+          const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.2;
+          const spd = 1.6 + Math.random() * 3.2;
+          this.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            color: i % 2 === 0 ? pal.beaconHit : pal.beam
+          });
+        }
+      }
+      this._animateParticles();
+    }
+
+    _animateParticles() {
+      if (this._raf) cancelAnimationFrame(this._raf);
+      const step = () => {
+        this.particles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+          p.life -= 0.032;
+        });
+        this.particles = this.particles.filter((p) => p.life > 0);
+        this.draw();
+        if (this.particles.length > 0) {
+          this._raf = requestAnimationFrame(step);
+        } else {
+          this._raf = null;
+        }
+      };
+      this._raf = requestAnimationFrame(step);
+    }
+
+    _drawLineThrough(m, b, color, width, dashed = false, glowColor = null) {
+      const ctx = this.ctx;
+      const x1 = this.minX - 1;
+      const y1 = m * x1 + b;
+      const x2 = this.maxX + 1;
+      const y2 = m * x2 + b;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(this.pad, this.pad, this.w - this.pad * 2, this.h - this.pad * 2);
+      ctx.clip();
+
+      if (glowColor) {
+        ctx.strokeStyle = glowColor;
+        ctx.lineWidth = width + 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(this.toPxX(x1), this.toPxY(y1));
+        ctx.lineTo(this.toPxX(x2), this.toPxY(y2));
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      if (dashed) ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(this.toPxX(x1), this.toPxY(y1));
+      ctx.lineTo(this.toPxX(x2), this.toPxY(y2));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const pal = getPalette();
+      if (!this.w || !this.h) return;
+
+      // Background
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, this.w, this.h);
+
+      // Grid lines
+      const spanX = this.maxX - this.minX;
+      const spanY = this.maxY - this.minY;
+      const stepX = spanX > 20 ? 2 : 1;
+      const stepY = spanY > 20 ? 2 : 1;
+
+      for (let x = Math.ceil(this.minX); x <= this.maxX; x += stepX) {
+        const px = this.toPxX(x);
+        ctx.strokeStyle = x % 2 === 0 ? pal.gridMajor : pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px, this.pad);
+        ctx.lineTo(px, this.h - this.pad);
+        ctx.stroke();
+      }
+
+      for (let y = Math.ceil(this.minY); y <= this.maxY; y += stepY) {
+        const py = this.toPxY(y);
+        ctx.strokeStyle = y % 2 === 0 ? pal.gridMajor : pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(this.pad, py);
+        ctx.lineTo(this.w - this.pad, py);
+        ctx.stroke();
+      }
+
+      // Axes
+      const ox = this.toPxX(0);
+      const oy = this.toPxY(0);
+      ctx.strokeStyle = pal.axis;
+      ctx.lineWidth = 2;
+
+      // X-axis
+      if (this.minY <= 0 && this.maxY >= 0) {
+        ctx.beginPath();
+        ctx.moveTo(this.pad - 4, oy);
+        ctx.lineTo(this.w - this.pad + 4, oy);
+        ctx.stroke();
+      }
+      // Y-axis
+      if (this.minX <= 0 && this.maxX >= 0) {
+        ctx.beginPath();
+        ctx.moveTo(ox, this.pad - 4);
+        ctx.lineTo(ox, this.h - this.pad + 4);
+        ctx.stroke();
+      }
+
+      // Axis labels
+      ctx.fillStyle = pal.label;
+      ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const labelEvery = spanX > 18 ? 4 : 2;
+      for (let x = Math.ceil(this.minX); x <= this.maxX; x++) {
+        if (x === 0 || x % labelEvery !== 0) continue;
+        const px = this.toPxX(x);
+        const ly = Math.min(this.h - this.pad + 4, Math.max(this.pad + 4, oy + 5));
+        ctx.fillText(String(x), px, ly);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let y = Math.ceil(this.minY); y <= this.maxY; y++) {
+        if (y === 0 || y % labelEvery !== 0) continue;
+        const py = this.toPxY(y);
+        const lx = Math.max(this.pad - 4, Math.min(this.w - this.pad - 4, ox - 6));
+        ctx.fillText(String(y), lx, py);
+      }
+
+      // Axis names x, y, O
+      ctx.fillStyle = pal.axis;
+      ctx.font = 'italic 700 13px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('x', this.w - this.pad + 8, Math.min(this.h - this.pad, Math.max(this.pad, oy)));
+      ctx.textAlign = 'center';
+      ctx.fillText('y', Math.min(this.w - this.pad, Math.max(this.pad, ox)), this.pad - 14);
+
+      // Proportional comparison ghost line y = mx
+      if (this.showGhostProportional && this.showLine && !MathUtils.approxEqual(this.b, 0)) {
+        this._drawLineThrough(this.m, 0, pal.ghost, 2, true);
+      }
+
+      // Secondary comparison line
+      if (this.line2) {
+        this._drawLineThrough(this.line2.m, this.line2.b, pal.line2, 2.5, true);
+        // Mark its y-intercept
+        const y2p = this.toPxY(this.line2.b);
+        if (this.line2.b >= this.minY && this.line2.b <= this.maxY) {
+          ctx.fillStyle = pal.line2;
+          ctx.beginPath();
+          ctx.arc(ox, y2p, 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Reference line (e.g. true rule)
+      if (this.referenceLine) {
+        this._drawLineThrough(
+          this.referenceLine.m,
+          this.referenceLine.b,
+          this.referenceLine.color || pal.beam,
+          2.5,
+          this.referenceLine.dashed !== false
+        );
+      }
+
+      // Hint rise/run triangle between two target points
+      if (this.hintPoints && this.hintPoints.length >= 2) {
+        const [p1, p2] = this.hintPoints;
+        const x1 = this.toPxX(p1.x), y1 = this.toPxY(p1.y);
+        const x2 = this.toPxX(p2.x), y2 = this.toPxY(p2.y);
+        ctx.save();
+        ctx.strokeStyle = pal.stair;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        ctx.fillStyle = pal.stair;
+        ctx.font = '700 12px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`run: ${dx > 0 ? '+' : ''}${MathUtils.formatNum(dx)}`, (x1 + x2) / 2, y1 + (dy >= 0 ? 15 : -8));
+        ctx.textAlign = 'left';
+        ctx.fillText(`rise: ${dy > 0 ? '+' : ''}${MathUtils.formatNum(dy)}`, x2 + 6, (y1 + y2) / 2);
+        ctx.restore();
+      }
+
+      // Primary Line (or discrete dots if discreteOnly)
+      if (this.showLine) {
+        if (this.discreteOnly) {
+          for (let x = Math.max(0, Math.ceil(this.minX)); x <= this.maxX; x++) {
+            const y = this.m * x + this.b;
+            if (y >= this.minY && y <= this.maxY) {
+              ctx.fillStyle = pal.beam;
+              ctx.beginPath();
+              ctx.arc(this.toPxX(x), this.toPxY(y), 5.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else {
+          this._drawLineThrough(this.m, this.b, pal.beam, 3, false, pal.beamGlow);
+        }
+
+        // Slope Staircase (just like Lesson 5-3 textbook!)
+        if (this.showStairs && !MathUtils.approxEqual(this.m, 0)) {
+          const { rise, run } = MathUtils.getRiseRun(this.m);
+          const steps = [0, 1];
+          ctx.save();
+          ctx.strokeStyle = pal.stair;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          for (const s of steps) {
+            const sx1 = s * run;
+            const sy1 = this.b + s * rise;
+            const sx2 = (s + 1) * run;
+            const sy2 = this.b + (s + 1) * rise;
+            if (sx2 > this.maxX || sy2 > this.maxY || sy2 < this.minY || sy1 > this.maxY || sy1 < this.minY) continue;
+            const px1 = this.toPxX(sx1), py1 = this.toPxY(sy1);
+            const px2 = this.toPxX(sx2), py2 = this.toPxY(sy2);
+            ctx.beginPath();
+            ctx.moveTo(px1, py1);
+            ctx.lineTo(px2, py1);
+            ctx.lineTo(px2, py2);
+            ctx.stroke();
+
+            if (s === 0) {
+              ctx.setLineDash([]);
+              ctx.fillStyle = pal.stair;
+              ctx.font = '700 11px Consolas, monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`+${run}`, (px1 + px2) / 2, py1 + (rise >= 0 ? 13 : -7));
+              ctx.textAlign = 'left';
+              ctx.fillText(`${rise >= 0 ? '+' : ''}${rise}`, px2 + 5, (py1 + py2) / 2 + 3);
+              ctx.setLineDash([4, 3]);
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      // Target Beacons
+      for (const b of this.beacons) {
+        const px = this.toPxX(b.x);
+        const py = this.toPxY(b.y);
+        const isHit = this.showLine && MathUtils.approxEqual(this.m * b.x + this.b, b.y, 0.08);
+        const col = isHit ? pal.beaconHit : pal.beacon;
+
+        // Outer ring
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = isHit ? 0.9 : 0.65;
+        ctx.beginPath();
+        ctx.arc(px, py, isHit ? 12 : 10, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Core dot
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Coordinate label
+        ctx.fillStyle = pal.axis;
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`(${MathUtils.formatNum(b.x)}, ${MathUtils.formatNum(b.y)})`, px + 11, py - 8);
+        ctx.restore();
+      }
+
+      // Plotted table points
+      for (const pt of this.points) {
+        if (pt.x < this.minX || pt.x > this.maxX || pt.y < this.minY || pt.y > this.maxY) continue;
+        const px = this.toPxX(pt.x);
+        const py = this.toPxY(pt.y);
+        const col = pt.status === 'bad' ? pal.pointBad : pt.status === 'ok' ? pal.pointOk : pal.beam;
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pal.bg;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`(${MathUtils.formatNum(pt.x)}, ${MathUtils.formatNum(pt.y)})`, px + 8, py - 6);
+        ctx.restore();
+      }
+
+      // Interactive Draggable Handles (Initial value b & Slope m)
+      if (this.showLine && this.interactive) {
+        // Y-intercept handle (b)
+        const bx = this.toPxX(0);
+        const by = this.toPxY(this.b);
+        const bActive = this.dragging === 'b' || this.hovering === 'b';
+        ctx.save();
+        ctx.fillStyle = pal.intercept;
+        ctx.beginPath();
+        ctx.arc(bx, by, bActive ? 10 : 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        if (this.showInterceptLabel) {
+          ctx.fillStyle = pal.intercept;
+          ctx.font = '700 11px Consolas, monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`b = ${MathUtils.formatNum(this.b)}`, bx - 12, by + 4);
+        }
+
+        // Slope handle (m)
+        const sh = this.getSlopeHandlePos();
+        const sx = this.toPxX(sh.x);
+        const sy = this.toPxY(sh.y);
+        const mActive = this.dragging === 'm' || this.hovering === 'm';
+        ctx.fillStyle = pal.beam;
+        ctx.beginPath();
+        ctx.arc(sx, sy, mActive ? 9.5 : 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Celebration particles
+      for (const p of this.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  return { CoordinateGraph };
+})();
+
+
+// Curated curriculum-aligned game data (McGraw-Hill 8th Grade Lessons 5-2 & 5-3)
+window.GameData = (() => {
+  const WORLDS = [
+    {
+      id: 'beam',
+      num: 'World 1',
+      icon: '🎯',
+      title: 'Beam Align',
+      desc: 'Steer laser beams through beacons to feel how slope (m) tilts the line and initial value (b) shifts the start.',
+      tags: ['y = mx + b', 'Rise / Run', 'Proportional vs Not'],
+      totalLevels: 8
+    },
+    {
+      id: 'factory',
+      num: 'World 2',
+      icon: '⚙️',
+      title: 'Function Factory',
+      desc: 'Power the input-output machine, deduce hidden rules from tables, and debug Kai-Bot’s broken tables.',
+      tags: ['Function Tables', 'Find Rule', 'Error Analysis'],
+      totalLevels: 7
+    },
+    {
+      id: 'story',
+      num: 'World 3',
+      icon: '🦒',
+      title: 'Story Builder',
+      desc: 'Turn real-world stories (giraffes, pools, planes, water bottles) into live linear models and interactive simulations.',
+      tags: ['Verbal → Equation', 'Rate of Change', 'Simulations'],
+      totalLevels: 6
+    },
+    {
+      id: 'domain',
+      num: 'World 4',
+      icon: '🛡️',
+      title: 'Domain Bouncer',
+      desc: 'Guard the input gate! Decide which numbers make real-world sense and explore continuous vs. discrete solutions.',
+      tags: ['Valid Inputs', 'Boundaries', 'Infinite Solutions'],
+      totalLevels: 5
+    },
+    {
+      id: 'blitz',
+      num: 'World 5',
+      icon: '⚡',
+      title: 'Linear Blitz',
+      desc: 'Fast-paced mixed intuition rounds! Play a 90-second arcade sprint or chill untimed practice to lock in mastery.',
+      tags: ['Mixed Mastery', 'Streaks', 'Timed or Chill'],
+      totalLevels: 1
+    }
+  ];
+
+  // WORLD 1: BEAM ALIGN
+  const BEAM_LEVELS = [
+    {
+      id: 'beam-1',
+      title: 'Proportional Launch',
+      tag: 'PROPORTIONAL (b = 0)',
+      desc: 'Every beacon lies on a proportional line starting right at the origin (0, 0). Aim your beam through all three!',
+      targetM: 2,
+      targetB: 0,
+      startM: 1,
+      startB: 2,
+      beacons: [{ x: 0, y: 0 }, { x: 2, y: 4 }, { x: -2, y: -4 }],
+      interactive: true,
+      presets: [-2, -1, 0, 1, 2, 3],
+      hint: 'Because a beacon sits at (0, 0), the initial value b = 0. From (0, 0) to (2, 4), you go right 2 and up 4, so m = 4/2 = 2.'
+    },
+    {
+      id: 'beam-2',
+      title: 'The Classic Staircase',
+      tag: 'FRACTIONAL RATE',
+      desc: 'Watch the slope staircase! Set the initial value on the y-axis first, then tilt the rate to hit every beacon.',
+      targetM: 0.5,
+      targetB: 1,
+      startM: 1,
+      startB: 0,
+      beacons: [{ x: 0, y: 1 }, { x: 2, y: 2 }, { x: 4, y: 3 }],
+      interactive: true,
+      presets: [-1, -0.5, 0.5, 1, 1.5, 2],
+      hint: 'The line crosses the y-axis at (0, 1), so b = 1. Each step goes right 2 and up 1, so the rate of change m = 1/2.'
+    },
+    {
+      id: 'beam-3',
+      title: 'Downward Slope',
+      tag: 'NEGATIVE RATE',
+      desc: 'When a line falls from left to right, its rate of change (m) is negative. Catch these beacons!',
+      targetM: -2,
+      targetB: 1,
+      startM: 1,
+      startB: -2,
+      beacons: [{ x: -2, y: 5 }, { x: 0, y: 1 }, { x: 2, y: -3 }],
+      interactive: true,
+      presets: [-3, -2, -1, -0.5, 1, 2],
+      hint: 'Start at the y-intercept (0, 1) → b = 1. Going right 1 drops y by 2, so m = −2.'
+    },
+    {
+      id: 'beam-4',
+      title: 'Below-Zero Start',
+      tag: 'NEGATIVE INITIAL VALUE',
+      desc: 'An initial value (b) can start below zero! Drop the amber pin below the x-axis to align.',
+      targetM: 1,
+      targetB: -3,
+      startM: -1,
+      startB: 2,
+      beacons: [{ x: 0, y: -3 }, { x: 3, y: 0 }, { x: 5, y: 2 }],
+      interactive: true,
+      presets: [-2, -1, 0.5, 1, 2, 3],
+      hint: 'The y-axis beacon is at (0, −3), so b = −3. Going right 3 goes up 3, so m = 3/3 = 1.'
+    },
+    {
+      id: 'beam-5',
+      title: 'Gentle Glide',
+      tag: 'NEGATIVE FRACTION',
+      desc: 'This beam drops slowly — a negative fraction between 0 and −1. Use the slope stairs to check rise over run.',
+      targetM: -0.5,
+      targetB: 3,
+      startM: -2,
+      startB: 0,
+      beacons: [{ x: -2, y: 4 }, { x: 0, y: 3 }, { x: 4, y: 1 }],
+      interactive: true,
+      presets: [-2, -1, -0.5, -0.25, 0.5, 1],
+      hint: 'Initial value b = 3 at (0, 3). From (0, 3) to (4, 1), run = +4 and rise = −2, so m = −2/4 = −1/2.'
+    },
+    {
+      id: 'beam-6',
+      title: 'Three-Over-Two Climb',
+      tag: 'IMPROPER FRACTION',
+      desc: 'Some rates aren’t whole numbers or halves. Climb 3 units up for every 2 units right!',
+      targetM: 1.5,
+      targetB: -2,
+      startM: 1,
+      startB: 1,
+      beacons: [{ x: 0, y: -2 }, { x: 2, y: 1 }, { x: 4, y: 4 }],
+      interactive: true,
+      presets: [-1.5, 0.5, 1, 1.5, 2, 2.5],
+      hint: 'Start at (0, −2) → b = −2. Next beacon is (2, 1): right 2, up 3 → m = 3/2 (or 1.5).'
+    },
+    {
+      id: 'beam-7',
+      title: 'Blind Aim: No y-Axis Beacon!',
+      tag: 'EQUATION CONTROLS ONLY',
+      desc: 'Graph handles are locked! None of the beacons sit directly on the y-axis. Use rise/run between beacons to dial m and b.',
+      targetM: -1,
+      targetB: 4,
+      startM: 1,
+      startB: 0,
+      beacons: [{ x: -1, y: 5 }, { x: 2, y: 2 }, { x: 5, y: -1 }],
+      interactive: false,
+      presets: [-2, -1, -0.5, 0.5, 1, 2],
+      hint: 'From (−1, 5) to (2, 2), run = +3 and rise = −3, so m = −1. Step right 1 from (−1, 5) to x = 0: y drops by 1 to 4, so b = 4!'
+    },
+    {
+      id: 'beam-8',
+      title: 'Master Architect',
+      tag: 'FINAL CHALLENGE',
+      desc: 'Handles locked! Find the exact fractional rate and y-intercept from three off-axis beacons.',
+      targetM: 2 / 3,
+      targetB: -1,
+      startM: 1,
+      startB: 1,
+      beacons: [{ x: -3, y: -3 }, { x: 3, y: 1 }, { x: 6, y: 3 }],
+      interactive: false,
+      presets: [-2 / 3, -0.5, 1 / 3, 0.5, 2 / 3, 1.5],
+      hint: 'From (3, 1) to (6, 3): run = +3, rise = +2 → m = 2/3. Walk back 3 units from (3, 1) to x = 0: y drops by 2, landing at (0, −1) so b = −1!'
+    }
+  ];
+
+  // WORLD 2: FUNCTION FACTORY
+  const FACTORY_LEVELS = [
+    {
+      id: 'fac-1',
+      mode: 'fill',
+      tag: 'FILL FUNCTION TABLE',
+      title: 'Negative Slope Machine',
+      desc: 'Plug each input x into y = −2x + 1. Watch each completed row plot a point on the live graph!',
+      m: -2,
+      b: 1,
+      inputs: [-2, -1, 0, 1],
+      bounds: { minX: -6, maxX: 6, minY: -6, maxY: 6 },
+      hint: 'Multiply x by −2 first, then add 1. Watch double negatives: (−2)(−2) + 1 = 4 + 1 = 5.'
+    },
+    {
+      id: 'fac-2',
+      mode: 'fill',
+      tag: 'WATCH THE NEGATIVES',
+      title: 'Steep Drop Machine',
+      desc: 'Complete the function table for y = −5x − 1. Notice how y drops by 5 every time x increases by 1!',
+      m: -5,
+      b: -1,
+      inputs: [-2, -1, 0, 1],
+      bounds: { minX: -6, maxX: 6, minY: -10, maxY: 12 },
+      hint: 'For x = −2: (−5)(−2) − 1 = 10 − 1 = 9. Each +1 step in x subtracts 5 from y.'
+    },
+    {
+      id: 'fac-3',
+      mode: 'fill',
+      tag: 'FRACTIONAL RATE',
+      title: 'Half-Step Machine',
+      desc: 'Complete the table for y = 1/2x + 3. Notice why the inputs jump by even numbers — half of an even number is clean!',
+      m: 0.5,
+      b: 3,
+      inputs: [-2, 2, 6, 10],
+      bounds: { minX: -6, maxX: 12, minY: -2, maxY: 10 },
+      hint: 'Take half of x, then add 3. For x = −2: (1/2)(−2) + 3 = −1 + 3 = 2.'
+    },
+    {
+      id: 'fac-4',
+      mode: 'fill',
+      tag: 'DECIMAL RATE',
+      title: 'Precision Decimal Machine',
+      desc: 'Complete the table for y = 2.5x − 8. Look at x = 0 to spot the initial value instantly!',
+      m: 2.5,
+      b: -8,
+      preferDecimal: true,
+      inputs: [-5, 0, 5, 10],
+      bounds: { minX: -10, maxX: 12, minY: -24, maxY: 20 },
+      hint: 'When x increases by 5, y increases by 2.5 × 5 = 12.5! Start at x = 0 → y = −8, then step up or down by 12.5.'
+    },
+    {
+      id: 'fac-5',
+      mode: 'deduce',
+      tag: 'REVERSE-ENGINEER',
+      title: 'Crack the Hidden Rule',
+      desc: 'The machine’s label fell off! Use the table to find the constant rate of change (m) and initial value (b).',
+      m: 2,
+      b: 3,
+      inputs: [0, 2, 4, 6],
+      bounds: { minX: -2, maxX: 8, minY: -2, maxY: 16 },
+      hint: 'Look at x = 0: y is 3, so b = 3! When x goes from 0 to 2 (+2), y goes from 3 to 7 (+4). Rate m = 4/2 = 2.'
+    },
+    {
+      id: 'fac-6',
+      mode: 'deduce',
+      tag: 'MISSING x = 0',
+      title: 'Walk Back to Zero',
+      desc: 'Trickier! The table doesn’t list x = 0. Find the rate of change (m) first, then walk backward to discover b!',
+      m: -0.5,
+      b: 2,
+      inputs: [2, 4, 6, 8],
+      bounds: { minX: -2, maxX: 10, minY: -4, maxY: 6 },
+      hint: 'Each time x goes up by 2, y goes down by 1, so m = −1/2 (−0.5). Walk backward 2 from (2, 1) to x = 0: y goes UP 1 to 2, so b = 2!'
+    },
+    {
+      id: 'fac-7',
+      mode: 'debug',
+      tag: 'ERROR ANALYSIS • KAI-BOT',
+      title: 'Debug Kai-Bot’s Table!',
+      desc: 'Kai-Bot tried to fill the table for y = 3x, but look at the red dots on the graph — he did it backwards (he divided by 3 instead of multiplying)! Fix every broken output.',
+      m: 3,
+      b: 0,
+      inputs: [3, 6, 9],
+      buggyOutputs: [1, 2, 3],
+      bounds: { minX: -2, maxX: 12, minY: -2, maxY: 30 },
+      hint: 'For y = 3x, multiply the input x by 3: when x = 3, y = 3(3) = 9. Kai swapped input and output!'
+    }
+  ];
+
+  // WORLD 3: STORY BUILDER
+  const STORY_LEVELS = [
+    {
+      id: 'story-1',
+      tag: 'GROWTH MODEL',
+      title: 'Baby Giraffe Growth',
+      visualType: 'giraffe',
+      prompt: 'A baby giraffe is 6.5 feet tall at birth and grows 0.5 foot (1/2 ft) per month during its first year. Let h be its height after m months.',
+      varY: 'h',
+      varX: 'm',
+      m: 0.5,
+      b: 6.5,
+      preferDecimal: true,
+      xMin: 0,
+      xMax: 12,
+      xStep: 1,
+      xUnit: 'months',
+      yUnit: 'ft',
+      hint1: 'Initial value b = height at birth (month 0) = 6.5. Constant rate of change m = +0.5 ft per month (or 1/2).',
+      q2Text: 'How much taller is the giraffe at the end of month 11 than at the end of month 2?',
+      q2Answer: 4.5,
+      q2Unit: 'ft taller',
+      q2Compare: [2, 11],
+      shortcut: 'Pro intuition: Month 11 is 12 ft and Month 2 is 7.5 ft (12 − 7.5 = 4.5 ft). Faster shortcut: just multiply Rate × ΔMonths = 0.5 × (11 − 2) = 4.5 ft — the starting height cancels out!'
+    },
+    {
+      id: 'story-2',
+      tag: 'DRAINING MODEL',
+      title: 'Public Swimming Pool',
+      visualType: 'pool',
+      prompt: 'A public swimming pool holds 250,000 gallons of water and is drained at a constant rate of 200 gallons per minute. Let g be gallons left after m minutes.',
+      varY: 'g',
+      varX: 'm',
+      m: -200,
+      b: 250000,
+      xMin: 0,
+      xMax: 30,
+      xStep: 1,
+      xUnit: 'min',
+      yUnit: 'gal',
+      hint1: 'Initial value b = 250000 gallons. Because water is DRAINING, the rate of change is NEGATIVE: m = −200.',
+      q2Text: 'How much more water remains in the pool after 5 minutes than after 20 minutes?',
+      q2Answer: 3000,
+      q2Unit: 'gallons',
+      q2Compare: [5, 20],
+      shortcut: 'Pro intuition: Between minute 5 and minute 20 is 15 minutes of draining. 15 min × 200 gal/min = 3,000 gallons! You didn’t even need 250,000 to find the difference.'
+    },
+    {
+      id: 'story-3',
+      tag: 'PROPORTIONAL MODEL',
+      title: 'Single-Engine Bush Plane',
+      visualType: 'plane',
+      prompt: 'A single-engine plane flies at 140 miles per hour starting from the runway (0 miles). Let d be total miles traveled after h hours.',
+      varY: 'd',
+      varX: 'h',
+      m: 140,
+      b: 0,
+      xMin: 0,
+      xMax: 6,
+      xStep: 0.5,
+      xUnit: 'hours',
+      yUnit: 'miles',
+      hint1: 'At h = 0 hours, distance is 0 miles → b = 0 (proportional!). Rate of change m = 140 miles per hour.',
+      q2Text: 'How many total miles does the plane travel in 4 hours?',
+      q2Answer: 560,
+      q2Unit: 'miles',
+      q2Compare: [0, 4],
+      shortcut: 'Because b = 0, this is a proportional linear function (d = 140h): distance is always 140 times the hours!'
+    },
+    {
+      id: 'story-4',
+      tag: 'NEGATIVE UNIT RATE',
+      title: 'Ava’s Water Bottle',
+      visualType: 'bottle',
+      prompt: 'Ava’s insulated water bottle starts full at 45 ounces and drops by 1 ounce every minute during practice. Let y be ounces left after x minutes.',
+      varY: 'y',
+      varX: 'x',
+      m: -1,
+      b: 45,
+      xMin: 0,
+      xMax: 45,
+      xStep: 1,
+      xUnit: 'min',
+      yUnit: 'oz',
+      hint1: 'Starts at 45 oz (b = 45) and DROPS 1 oz per minute (m = −1). Notice y = −1x + 45 is the same as y = 45 − 1x!',
+      q2Text: 'How many ounces of water remain after 18 minutes?',
+      q2Answer: 27,
+      q2Unit: 'oz',
+      q2Compare: [0, 18],
+      shortcut: 'y = −1(18) + 45 = 27 oz. And notice: at x = 45 minutes, the bottle hits 0 oz — so x cannot go past 45!'
+    },
+    {
+      id: 'story-5',
+      tag: 'REWARDS CARD',
+      title: 'Sneaker Shop Rewards',
+      visualType: 'rewards',
+      prompt: 'A sneaker store gives 30 free points when you sign up for a rewards card, plus 15 extra points for every pair of shoes you buy. Let p be total points for s pairs.',
+      varY: 'p',
+      varX: 's',
+      m: 15,
+      b: 30,
+      xMin: 0,
+      xMax: 8,
+      xStep: 1,
+      xUnit: 'pairs',
+      yUnit: 'pts',
+      hint1: 'Even with 0 pairs bought, you start with 30 points → initial value b = 30. Each pair adds 15 points → rate m = 15.',
+      q2Text: 'How many total points do you have after buying 4 pairs of shoes?',
+      q2Answer: 90,
+      q2Unit: 'points',
+      q2Compare: [0, 4],
+      shortcut: '15(4) + 30 = 60 + 30 = 90 points. That 30-point sign-up bonus makes this nonproportional!'
+    },
+    {
+      id: 'story-6',
+      tag: 'REVERSE SOLVE',
+      title: 'Phone Battery Drain',
+      visualType: 'battery',
+      prompt: 'Your phone starts at 85% battery and drains 5% every hour of gaming. Let y be the battery percentage after x hours.',
+      varY: 'y',
+      varX: 'x',
+      m: -5,
+      b: 85,
+      xMin: 0,
+      xMax: 17,
+      xStep: 1,
+      xUnit: 'hours',
+      yUnit: '%',
+      hint1: 'Initial charge at x = 0 is 85 → b = 85. Draining 5% per hour means negative rate m = −5.',
+      q2Text: 'After how many hours will the low-battery warning pop up at 20%?',
+      q2Answer: 13,
+      q2Unit: 'hours',
+      q2Compare: [0, 13],
+      shortcut: 'To drop from 85% to 20%, you lose 65%. At 5% per hour, 65 ÷ 5 = 13 hours! (Check: −5(13) + 85 = 20%.)'
+    }
+  ];
+
+  // WORLD 4: DOMAIN BOUNCER & CONTINUOUS INSPECTOR
+  const DOMAIN_LEVELS = [
+    {
+      id: 'dom-1',
+      type: 'bouncer',
+      tag: 'INPUT GATE • DISCRETE ITEMS',
+      title: 'Flower Delivery Service',
+      story: 'A flower-delivery service charges $39.95 per arrangement plus $2.99 for delivery: y = 39.95x + 2.99, where x is the number of flower arrangements ordered.',
+      m: 39.95,
+      b: 2.99,
+      xLabel: 'arrangements',
+      yPrefix: '$',
+      yUnit: '',
+      candidates: [
+        { x: -2, allow: false, why: 'You cannot order −2 flower arrangements!' },
+        { x: 1.5, allow: false, why: 'Florists sell whole arrangements, not 1.5 arrangements!' },
+        { x: 0, allow: false, why: 'If you order 0 arrangements, you wouldn’t pay a $2.99 delivery fee for an empty box!' },
+        { x: 1, allow: true, why: '1 arrangement costs $42.94 — completely valid!' },
+        { x: 4, allow: true, why: '4 arrangements costs $162.79 — valid positive integer!' }
+      ],
+      summaryQ: 'Which number type best describes appropriate inputs (x) for flower delivery orders?',
+      choices: [
+        { id: 'pos-int', label: 'Positive Integers', sub: '1, 2, 3, 4, ...', correct: true },
+        { id: 'whole', label: 'Whole Numbers (including 0)', sub: '0, 1, 2, 3, ...', correct: false },
+        { id: 'rational', label: 'All Rational Numbers', sub: 'Includes fractions & negatives', correct: false },
+        { id: 'neg', label: 'Negative Numbers', sub: '−1, −2, −3, ...', correct: false }
+      ],
+      summaryExplain: 'Nice catch! Because you can’t order negative or fractional bouquets, and you don’t pay delivery for 0 bouquets, Positive Integers (1, 2, 3, ...) are the best inputs.'
+    },
+    {
+      id: 'dom-2',
+      type: 'bouncer',
+      tag: 'INPUT GATE • BOUNDED DOMAIN',
+      title: 'Lian’s Truck Fuel Tank',
+      story: 'Lian’s truck has a 25-gallon tank and uses 0.05 gallon per mile driven: y = −0.05x + 25, where x is miles driven and y is gallons left.',
+      m: -0.05,
+      b: 25,
+      xLabel: 'miles',
+      yPrefix: '',
+      yUnit: ' gal left',
+      candidates: [
+        { x: -10, allow: false, why: 'Miles driven cannot be negative!' },
+        { x: 0, allow: true, why: '0 miles IS valid! That’s the initial value: a full 25-gallon tank before driving.' },
+        { x: 12.5, allow: true, why: '12.5 miles is valid — distance is continuous, so rational decimals work!' },
+        { x: 500, allow: true, why: 'At 500 miles, y = −0.05(500) + 25 = 0 gallons — the exact max range!' },
+        { x: 600, allow: false, why: 'At 600 miles, y = −5 gallons! The tank ran dry at 500 miles — impossible!' }
+      ],
+      summaryQ: 'Lian argues: "I can use ANY positive rational number for x." Is Lian completely correct?',
+      choices: [
+        { id: 'no-bounds', label: 'No — x can also be 0, AND x must stop at 500 miles!', sub: '0 ≤ x ≤ 500 (rational numbers)', correct: true },
+        { id: 'yes-pos', label: 'Yes — any positive rational number works', sub: 'x > 0 with no upper limit', correct: false },
+        { id: 'whole-only', label: 'No — only whole numbers of miles are allowed', sub: '0, 1, 2, 3, ...', correct: false },
+        { id: 'all-real', label: 'No — negative miles should also be allowed', sub: 'All rational numbers', correct: false }
+      ],
+      summaryExplain: 'Brilliant! Lian missed TWO boundary facts: (1) x = 0 IS valid (a full tank before driving), and (2) the gas runs out at x = 500 miles, so inputs above 500 give impossible negative gas!'
+    },
+    {
+      id: 'dom-3',
+      type: 'bouncer',
+      tag: 'INPUT GATE • CONTINUOUS TIME',
+      title: 'Single-Engine Plane Flight',
+      story: 'A plane flies at 140 mph: d = 140h, where h is hours flown and d is miles traveled.',
+      m: 140,
+      b: 0,
+      xLabel: 'hours',
+      yPrefix: '',
+      yUnit: ' miles',
+      candidates: [
+        { x: -1, allow: false, why: 'Flight time cannot be negative!' },
+        { x: 0, allow: true, why: '0 hours = 0 miles (on the runway before takeoff!).' },
+        { x: 1.5, allow: true, why: '1.5 hours = 210 miles — time can be fractional!' },
+        { x: 4, allow: true, why: '4 hours = 560 miles — valid!' }
+      ],
+      summaryQ: 'Which inputs make sense for hours flown (h)?',
+      choices: [
+        { id: 'nonneg-rat', label: 'Zero and Positive Rational Numbers', sub: 'h ≥ 0 (includes fractions like 1.5 hr)', correct: true },
+        { id: 'int-only', label: 'Only Whole Hours', sub: 'Cannot fly for 30 minutes', correct: false },
+        { id: 'all-int', label: 'All Integers', sub: 'Includes negative hours', correct: false },
+        { id: 'zero-only', label: 'Only Zero', sub: 'h = 0', correct: false }
+      ],
+      summaryExplain: 'Spot on! Time starts at 0 and can include any positive fraction or decimal (like 0.5 or 2.25 hours).'
+    },
+    {
+      id: 'dom-4',
+      type: 'bouncer',
+      tag: 'INPUT GATE • WHOLE COUNTS',
+      title: 'Arcade Token Packs',
+      story: 'An arcade sells token packs for $8 each (with $0 entry fee): y = 8x, where x is the number of packs bought.',
+      m: 8,
+      b: 0,
+      xLabel: 'packs',
+      yPrefix: '$',
+      yUnit: '',
+      candidates: [
+        { x: -1, allow: false, why: 'You can’t buy −1 token packs!' },
+        { x: 0, allow: true, why: '0 packs = $0 spent (you can walk in and just watch!).' },
+        { x: 2.5, allow: false, why: 'Packs are sold whole — you can’t buy half a pack!' },
+        { x: 5, allow: true, why: '5 packs = $40 — valid whole number!' }
+      ],
+      summaryQ: 'Which number set fits x (token packs bought, allowing 0 packs)?',
+      choices: [
+        { id: 'whole', label: 'Whole Numbers', sub: '0, 1, 2, 3, ...', correct: true },
+        { id: 'rational', label: 'Positive Rational Numbers', sub: 'Includes 2.5 packs', correct: false },
+        { id: 'integers', label: 'All Integers', sub: 'Includes −1, −2, ...', correct: false },
+        { id: 'neg', label: 'Negative Integers', sub: '−1, −2, −3, ...', correct: false }
+      ],
+      summaryExplain: 'Exact! Whole numbers (0, 1, 2, 3, ...) include zero and exclude negatives and fractions.'
+    },
+    {
+      id: 'dom-5',
+      type: 'continuous-inspector',
+      tag: 'CONCEPT LAB • INFINITE SOLUTIONS',
+      title: 'Which Representations Show ALL Infinite Solutions?',
+      story: 'Consider the continuous linear function y = 2x + 1. Because x can be ANY number (even 1.3729 or −999.5), it has infinitely many solutions. Test all 3 representations below, then select EVERY representation that shows ALL solutions!'
+    }
+  ];
+
+  // WORLD 5: BLITZ QUESTION GENERATOR
+  function generateBlitzQuestion() {
+    const types = ['graph-eq', 'table-m', 'table-b', 'eval', 'prop', 'story-mb'];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const slopes = [-3, -2, -1, -0.5, 0.5, 1, 2, 3];
+    const intercepts = [-4, -3, -2, -1, 0, 1, 2, 3, 4];
+    const m = slopes[Math.floor(Math.random() * slopes.length)];
+    const b = intercepts[Math.floor(Math.random() * intercepts.length)];
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    if (type === 'graph-eq') {
+      const correct = MathUtils.formatPlainEquation(m, b);
+      const distractors = new Set([correct]);
+      const candidates = [
+        MathUtils.formatPlainEquation(-m, b),
+        MathUtils.formatPlainEquation(m, -b || 2),
+        MathUtils.formatPlainEquation(b || 2, m),
+        MathUtils.formatPlainEquation(m + 1 || -1, b),
+        MathUtils.formatPlainEquation(m, b + 1)
+      ];
+      for (const c of candidates) {
+        if (distractors.size < 4) distractors.add(c);
+      }
+      return {
+        kind: 'graph',
+        m, b,
+        prompt: 'Which equation matches this line?',
+        options: shuffle([...distractors]),
+        answer: correct,
+        explain: `The line crosses the y-axis at b = ${MathUtils.formatNum(b)} and has slope m = ${MathUtils.formatNum(m)}.`
+      };
+    }
+
+    if (type === 'table-m' || type === 'table-b') {
+      const step = Math.abs(m) === 0.5 ? 2 : 1;
+      const xs = [0, step, step * 2, step * 3];
+      const rows = xs.map((x) => ({ x, y: m * x + b }));
+      const askM = type === 'table-m';
+      const ansVal = askM ? m : b;
+      const ansStr = MathUtils.formatNum(ansVal);
+      const set = new Set([ansStr]);
+      const pool = [ansVal + 1, ansVal - 1, -ansVal, askM ? b : m, ansVal + 2, 0.5, -2];
+      for (const p of pool) {
+        if (set.size < 4) set.add(MathUtils.formatNum(p));
+      }
+      return {
+        kind: 'table',
+        rows,
+        prompt: askM ? 'What is the Rate of Change (m) from this table?' : 'What is the Initial Value (b) from this table?',
+        options: shuffle([...set]),
+        answer: ansStr,
+        explain: askM
+          ? `When x increases by ${step}, y changes by ${MathUtils.formatNum(m * step)}, so m = ${MathUtils.formatNum(m * step)}/${step} = ${ansStr}.`
+          : `The initial value b is the y-value when x = 0, which is ${ansStr}.`
+      };
+    }
+
+    if (type === 'eval') {
+      const x = Math.abs(m) === 0.5 ? [-4, -2, 2, 4, 6][Math.floor(Math.random() * 5)] : [-3, -2, -1, 2, 3, 4][Math.floor(Math.random() * 6)];
+      const y = m * x + b;
+      const ansStr = MathUtils.formatNum(y);
+      const set = new Set([ansStr]);
+      const pool = [y + 2, y - 2, -m * x + b, m * x - b, y + 1, y - 3];
+      for (const p of pool) {
+        if (set.size < 4) set.add(MathUtils.formatNum(p));
+      }
+      return {
+        kind: 'text',
+        prompt: `For ${MathUtils.formatPlainEquation(m, b)}, what is the output y when x = ${x}?`,
+        options: shuffle([...set]),
+        answer: ansStr,
+        explain: `Plug in x = ${x}: (${MathUtils.formatNum(m)})(${x}) + (${MathUtils.formatNum(b)}) = ${ansStr}.`
+      };
+    }
+
+    if (type === 'prop') {
+      const isProp = Math.random() < 0.5;
+      const bb = isProp ? 0 : [1, 2, -2, -3, 5][Math.floor(Math.random() * 5)];
+      const eq = MathUtils.formatPlainEquation(m, bb);
+      return {
+        kind: 'text',
+        prompt: `Is ${eq} a proportional or nonproportional linear function?`,
+        options: ['Proportional (starts at 0)', 'Nonproportional (b ≠ 0)'],
+        answer: isProp ? 'Proportional (starts at 0)' : 'Nonproportional (b ≠ 0)',
+        explain: isProp
+          ? `Because b = 0, the graph passes through (0, 0), so it is proportional!`
+          : `Because b = ${bb} ≠ 0, it doesn’t pass through (0, 0), so it is nonproportional.`
+      };
+    }
+
+    // story-mb
+    const scenarios = [
+      { text: 'A tank starts with 60 gallons and drains 4 gallons per minute. What is the rate of change (m)?', ans: '-4', opts: ['-4', '4', '60', '-60'], exp: 'Draining 4 gal/min means a negative rate of change: m = −4.' },
+      { text: 'A gym charges a $25 sign-up fee plus $15 per month. What is the initial value (b)?', ans: '25', opts: ['25', '15', '40', '0'], exp: 'The one-time sign-up fee at month 0 is the initial value: b = 25.' },
+      { text: 'A cyclist rides 12 miles per hour starting from home (0 miles). What is the initial value (b)?', ans: '0', opts: ['0', '12', '-12', '1'], exp: 'Starting from 0 miles means b = 0 (proportional!).' },
+      { text: 'A candle is 10 inches tall and burns 0.5 inches per hour. What is the equation?', ans: 'y = -1/2x + 10', opts: ['y = -1/2x + 10', 'y = 1/2x + 10', 'y = 10x - 1/2', 'y = -10x + 1/2'], exp: 'Starts at 10 (b = 10) and drops 1/2 in/hr (m = −1/2).' }
+    ];
+    const sc = scenarios[Math.floor(Math.random() * scenarios.length)];
+    return {
+      kind: 'text',
+      prompt: sc.text,
+      options: shuffle([...sc.opts]),
+      answer: sc.ans,
+      explain: sc.exp
+    };
+  }
+
+  return {
+    WORLDS,
+    BEAM_LEVELS,
+    FACTORY_LEVELS,
+    STORY_LEVELS,
+    DOMAIN_LEVELS,
+    generateBlitzQuestion
+  };
+})();
+
+
+// Main SLOPE CRAFT Controller — All 5 Worlds, Sandbox Lab, Story Visuals, & Mastery Persistence
+(() => {
+  const STORAGE_KEY = 'slope_craft_progress_v1';
+
+  const state = {
+    view: 'home',
+    theme: 'dark',
+    cleared: {}, // levelId -> true
+    streak: 0,
+    bestBlitz: 0,
+    beamIdx: 0,
+    factoryIdx: 0,
+    storyIdx: 0,
+    domainIdx: 0,
+    blitz: {
+      active: false,
+      timed: true,
+      score: 0,
+      combo: 1,
+      timeLeft: 90,
+      answered: 0,
+      correct: 0,
+      timerId: null,
+      currentQ: null,
+      locked: false
+    }
+  };
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object') {
+        state.cleared = saved.cleared || {};
+        state.bestBlitz = saved.bestBlitz || 0;
+        if (saved.theme === 'light') {
+          state.theme = 'light';
+          document.body.classList.remove('theme-dark');
+          document.body.classList.add('theme-light');
+          document.getElementById('btn-theme').textContent = '🌙';
+        }
+      }
+    } catch (_) {}
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        cleared: state.cleared,
+        bestBlitz: state.bestBlitz,
+        theme: state.theme
+      }));
+    } catch (_) {}
+  }
+
+  function totalStars() {
+    return Object.keys(state.cleared).length;
+  }
+
+  function markCleared(levelId) {
+    state.cleared[levelId] = true;
+    state.streak += 1;
+    saveProgress();
+    updateTopStats();
+  }
+
+  function resetStreak() {
+    state.streak = 0;
+    updateTopStats();
+  }
+
+  function updateTopStats() {
+    document.getElementById('total-stars').textContent = String(totalStars());
+    document.getElementById('streak-count').textContent = String(state.streak);
+  }
+
+  // ==================== NAVIGATION ====================
+  function showView(viewId) {
+    if (state.blitz.timerId && viewId !== 'blitz') {
+      clearInterval(state.blitz.timerId);
+      state.blitz.timerId = null;
+      state.blitz.active = false;
+    }
+
+    state.view = viewId;
+    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+    const target = document.getElementById(`view-${viewId}`);
+    if (target) target.classList.add('active');
+
+    document.querySelectorAll('.nav-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === viewId);
+    });
+
+    if (viewId === 'home') {
+      renderHome();
+      setTimeout(() => heroGraph && heroGraph.resize(), 30);
+    } else if (viewId === 'beam') {
+      loadBeamLevel(state.beamIdx);
+    } else if (viewId === 'factory') {
+      loadFactoryLevel(state.factoryIdx);
+    } else if (viewId === 'story') {
+      loadStoryLevel(state.storyIdx);
+    } else if (viewId === 'domain') {
+      loadDomainLevel(state.domainIdx);
+    } else if (viewId === 'blitz') {
+      renderBlitzStart();
+    } else if (viewId === 'sandbox') {
+      initSandbox();
+      setTimeout(() => sandboxGraph && sandboxGraph.resize(), 30);
+    } else if (viewId === 'progress') {
+      renderMastery();
+    }
+  }
+
+  // ==================== HOME / HERO ====================
+  let heroGraph = null;
+  let heroAnimPhase = 0;
+
+  function initHero() {
+    const canvas = document.getElementById('hero-canvas');
+    heroGraph = new GraphEngine.CoordinateGraph(canvas, {
+      minX: -5, maxX: 5, minY: -4, maxY: 5,
+      m: 0.5, b: 1,
+      showStairs: true,
+      interactive: false
+    });
+    document.getElementById('hero-eq-label').innerHTML = MathUtils.formatColorEquation(0.5, 1);
+
+    // Subtle live demo cycling textbook-inspired lines on the home card
+    const demos = [
+      { m: 0.5, b: 1 },
+      { m: -2, b: 1 },
+      { m: 1, b: -2 },
+      { m: 2, b: 0 }
+    ];
+    setInterval(() => {
+      if (state.view !== 'home') return;
+      heroAnimPhase = (heroAnimPhase + 1) % demos.length;
+      const d = demos[heroAnimPhase];
+      heroGraph.m = d.m;
+      heroGraph.b = d.b;
+      heroGraph.draw();
+      document.getElementById('hero-eq-label').innerHTML = MathUtils.formatColorEquation(d.m, d.b);
+    }, 3200);
+  }
+
+  function countWorldCleared(worldId) {
+    if (worldId === 'blitz') return state.bestBlitz >= 50 ? 1 : 0;
+    const prefixMap = { beam: 'beam-', factory: 'fac-', story: 'story-', domain: 'dom-' };
+    const pref = prefixMap[worldId];
+    return Object.keys(state.cleared).filter((k) => k.startsWith(pref)).length;
+  }
+
+  function renderHome() {
+    const grid = document.getElementById('worlds-grid');
+    grid.innerHTML = '';
+    for (const w of GameData.WORLDS) {
+      const done = countWorldCleared(w.id);
+      const pct = Math.round((done / w.totalLevels) * 100);
+      const card = document.createElement('div');
+      card.className = 'world-card';
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+      card.innerHTML = `
+        <div class="world-top">
+          <div class="world-icon">${w.icon}</div>
+          <div class="world-stars">${w.id === 'blitz' ? `Best: ${state.bestBlitz}` : `★ ${done} / ${w.totalLevels}`}</div>
+        </div>
+        <div>
+          <div class="world-label">${w.num}</div>
+          <h3>${w.title}</h3>
+        </div>
+        <p>${w.desc}</p>
+        <div class="world-tags">
+          ${w.tags.map((t) => `<span class="mini-tag">${t}</span>`).join('')}
+        </div>
+        <div class="world-progress-bar">
+          <div class="world-progress-fill" style="width:${pct}%"></div>
+        </div>
+      `;
+      const go = () => {
+        AudioFX.tick();
+        showView(w.id);
+      };
+      card.addEventListener('click', go);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
+      grid.appendChild(card);
+    }
+  }
+
+  function renderLevelDots(containerId, levels, currentIdx, onPick) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    levels.forEach((lvl, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-dot';
+      if (i === currentIdx) btn.classList.add('current');
+      if (state.cleared[lvl.id]) btn.classList.add('cleared');
+      btn.textContent = state.cleared[lvl.id] ? '★' : String(i + 1);
+      btn.title = `Level ${i + 1}: ${lvl.title}`;
+      btn.addEventListener('click', () => {
+        AudioFX.tick();
+        onPick(i);
+      });
+      el.appendChild(btn);
+    });
+  }
+
+  function setFeedback(elId, type, html) {
+    const el = document.getElementById(elId);
+    if (!html) {
+      el.className = 'feedback-box';
+      el.innerHTML = '';
+      return;
+    }
+    el.className = `feedback-box show ${type}`;
+    el.innerHTML = html;
+  }
+
+  // ==================== WORLD 1: BEAM ALIGN ====================
+  let beamGraph = null;
+  let beamM = 1;
+  let beamB = 0;
+
+  function initBeam() {
+    const canvas = document.getElementById('beam-canvas');
+    beamGraph = new GraphEngine.CoordinateGraph(canvas, {
+      minX: -7, maxX: 7, minY: -7, maxY: 7,
+      m: 1, b: 0,
+      interactive: true,
+      showStairs: true,
+      onChange: (m, b) => {
+        beamM = m;
+        beamB = b;
+        syncBeamControls();
+      }
+    });
+
+    const mSlider = document.getElementById('beam-m-slider');
+    const bSlider = document.getElementById('beam-b-slider');
+
+    mSlider.addEventListener('input', () => {
+      beamM = parseFloat(mSlider.value);
+      AudioFX.tick();
+      syncBeamControls();
+    });
+    bSlider.addEventListener('input', () => {
+      beamB = parseFloat(bSlider.value);
+      AudioFX.tick();
+      syncBeamControls();
+    });
+
+    document.getElementById('beam-m-dec').addEventListener('click', () => {
+      beamM = Math.max(-5, Math.round((beamM - 0.5) * 100) / 100);
+      AudioFX.tick();
+      syncBeamControls();
+    });
+    document.getElementById('beam-m-inc').addEventListener('click', () => {
+      beamM = Math.min(5, Math.round((beamM + 0.5) * 100) / 100);
+      AudioFX.tick();
+      syncBeamControls();
+    });
+    document.getElementById('beam-b-dec').addEventListener('click', () => {
+      beamB = Math.max(-7, beamB - 1);
+      AudioFX.tick();
+      syncBeamControls();
+    });
+    document.getElementById('beam-b-inc').addEventListener('click', () => {
+      beamB = Math.min(7, beamB + 1);
+      AudioFX.tick();
+      syncBeamControls();
+    });
+
+    document.getElementById('beam-show-stairs').addEventListener('change', (e) => {
+      beamGraph.showStairs = e.target.checked;
+      beamGraph.draw();
+    });
+    document.getElementById('beam-show-ghost').addEventListener('change', (e) => {
+      beamGraph.showGhostProportional = e.target.checked;
+      beamGraph.draw();
+    });
+
+    document.getElementById('beam-hint-btn').addEventListener('click', () => {
+      const lvl = GameData.BEAM_LEVELS[state.beamIdx];
+      AudioFX.hint();
+      beamGraph.hintPoints = [lvl.beacons[0], lvl.beacons[1]];
+      beamGraph.draw();
+      setFeedback('beam-feedback', 'hint', `💡 <strong>Hint:</strong> ${lvl.hint}`);
+    });
+
+    document.getElementById('beam-check-btn').addEventListener('click', checkBeamLevel);
+    document.getElementById('beam-next-btn').addEventListener('click', () => {
+      if (state.beamIdx < GameData.BEAM_LEVELS.length - 1) {
+        loadBeamLevel(state.beamIdx + 1);
+      } else {
+        showView('home');
+      }
+    });
+  }
+
+  let beamSolved = false;
+  function loadBeamLevel(idx) {
+    state.beamIdx = idx;
+    beamSolved = false;
+    document.getElementById('beam-check-btn').disabled = false;
+    const lvl = GameData.BEAM_LEVELS[idx];
+    document.getElementById('beam-level-badge').textContent = `Level ${idx + 1} / ${GameData.BEAM_LEVELS.length}`;
+    document.getElementById('beam-mode-tag').textContent = lvl.tag;
+    document.getElementById('beam-mission-title').textContent = lvl.title;
+    document.getElementById('beam-mission-desc').textContent = lvl.desc;
+    document.getElementById('beam-canvas-tip').innerHTML = lvl.interactive
+      ? 'Drag the <span class="hl-b">amber y-intercept pin</span> to shift the start, and the <span class="hl-m">cyan slope handle</span> to tilt the beam!'
+      : '<strong>Blind Aim Mode:</strong> Graph handles are locked — dial <span class="hl-m">m</span> and <span class="hl-b">b</span> on the right!';
+
+    beamM = lvl.startM;
+    beamB = lvl.startB;
+    beamGraph.beacons = lvl.beacons;
+    beamGraph.interactive = lvl.interactive;
+    beamGraph.hintPoints = null;
+
+    // Quick fraction preset chips
+    const presetsEl = document.getElementById('beam-m-presets');
+    presetsEl.innerHTML = '';
+    (lvl.presets || []).forEach((val) => {
+      const chip = document.createElement('button');
+      chip.className = 'frac-chip';
+      chip.textContent = `m = ${MathUtils.formatNum(val)}`;
+      chip.addEventListener('click', () => {
+        beamM = val;
+        AudioFX.tick();
+        syncBeamControls();
+      });
+      presetsEl.appendChild(chip);
+    });
+
+    setFeedback('beam-feedback', '', '');
+    document.getElementById('beam-next-btn').classList.add('hidden');
+    renderLevelDots('beam-level-dots', GameData.BEAM_LEVELS, idx, loadBeamLevel);
+    syncBeamControls();
+    setTimeout(() => beamGraph.resize(), 20);
+  }
+
+  function syncBeamControls() {
+    beamGraph.m = beamM;
+    beamGraph.b = beamB;
+    beamGraph.draw();
+
+    document.getElementById('beam-m-slider').value = String(beamM);
+    document.getElementById('beam-b-slider').value = String(beamB);
+    document.getElementById('beam-m-val').textContent = MathUtils.formatNum(beamM);
+    document.getElementById('beam-b-val').textContent = MathUtils.formatNum(beamB);
+    document.getElementById('beam-equation-display').innerHTML = MathUtils.formatColorEquation(beamM, beamB);
+
+    const { rise, run } = MathUtils.getRiseRun(beamM);
+    const dirWord = rise > 0 ? `up ${rise}` : rise < 0 ? `down ${Math.abs(rise)}` : 'flat (0)';
+    document.getElementById('beam-equation-breakdown').innerHTML = `
+      <span>Start at <strong class="hl-b">(0, ${MathUtils.formatNum(beamB)})</strong></span>
+      <span>•</span>
+      <span>Move <strong class="hl-m">right ${run}, ${dirWord}</strong></span>
+    `;
+
+    const badge = document.getElementById('beam-prop-badge');
+    const isProp = MathUtils.approxEqual(beamB, 0);
+    badge.textContent = isProp ? 'Proportional (passes through 0,0)' : `Nonproportional (starts at y = ${MathUtils.formatNum(beamB)})`;
+    badge.classList.toggle('is-prop', isProp);
+
+    // Highlight active preset chip
+    const lvl = GameData.BEAM_LEVELS[state.beamIdx];
+    const chips = document.querySelectorAll('#beam-m-presets .frac-chip');
+    chips.forEach((chip, i) => {
+      chip.classList.toggle('active', MathUtils.approxEqual(lvl.presets[i], beamM, 0.01));
+    });
+  }
+
+  function checkBeamLevel() {
+    const lvl = GameData.BEAM_LEVELS[state.beamIdx];
+    const mOk = MathUtils.approxEqual(beamM, lvl.targetM, 0.03);
+    const bOk = MathUtils.approxEqual(beamB, lvl.targetB, 0.05);
+
+    if (mOk && bOk) {
+      if (beamSolved) return;
+      beamSolved = true;
+      document.getElementById('beam-check-btn').disabled = true;
+      AudioFX.success();
+      beamGraph.burst(lvl.beacons);
+      markCleared(lvl.id);
+      renderLevelDots('beam-level-dots', GameData.BEAM_LEVELS, state.beamIdx, loadBeamLevel);
+      const eq = MathUtils.formatPlainEquation(lvl.targetM, lvl.targetB);
+      setFeedback('beam-feedback', 'success', `🎯 <strong>Beam Locked!</strong> <code>${eq}</code> hits every beacon. ${MathUtils.approxEqual(lvl.targetB, 0) ? 'Notice b = 0 makes it proportional!' : `Initial value b = ${MathUtils.formatNum(lvl.targetB)}, rate of change m = ${MathUtils.formatNum(lvl.targetM)}.`}`);
+      const nextBtn = document.getElementById('beam-next-btn');
+      nextBtn.textContent = state.beamIdx < GameData.BEAM_LEVELS.length - 1 ? 'Next Level →' : 'World 1 Complete! Back to Map';
+      nextBtn.classList.remove('hidden');
+    } else {
+      AudioFX.error();
+      resetStreak();
+      const hints = [];
+      if (!bOk) hints.push(`Check your <strong class="hl-b">initial value (b)</strong> — where does the line cross the y-axis?`);
+      if (!mOk) hints.push(`Check your <strong class="hl-m">slope (m)</strong> — count rise ÷ run between two beacons.`);
+      setFeedback('beam-feedback', 'error', `Not locked yet! ${hints.join(' ')}`);
+    }
+  }
+
+  // ==================== WORLD 2: FUNCTION FACTORY ====================
+  let factoryGraph = null;
+
+  function initFactory() {
+    const canvas = document.getElementById('factory-canvas');
+    factoryGraph = new GraphEngine.CoordinateGraph(canvas, {
+      minX: -6, maxX: 6, minY: -6, maxY: 6,
+      showLine: false,
+      interactive: false
+    });
+
+    document.getElementById('factory-hint-btn').addEventListener('click', () => {
+      const lvl = GameData.FACTORY_LEVELS[state.factoryIdx];
+      AudioFX.hint();
+      setFeedback('factory-feedback', 'hint', `💡 <strong>Hint:</strong> ${lvl.hint}`);
+    });
+
+    document.getElementById('factory-check-btn').addEventListener('click', checkFactoryLevel);
+    document.getElementById('factory-next-btn').addEventListener('click', () => {
+      if (state.factoryIdx < GameData.FACTORY_LEVELS.length - 1) {
+        loadFactoryLevel(state.factoryIdx + 1);
+      } else {
+        showView('home');
+      }
+    });
+  }
+
+  let factorySolved = false;
+  function loadFactoryLevel(idx) {
+    state.factoryIdx = idx;
+    factorySolved = false;
+    document.getElementById('factory-check-btn').disabled = false;
+    const lvl = GameData.FACTORY_LEVELS[idx];
+    document.getElementById('factory-level-badge').textContent = `Level ${idx + 1} / ${GameData.FACTORY_LEVELS.length}`;
+    document.getElementById('factory-mode-tag').textContent = lvl.tag;
+    document.getElementById('factory-title').textContent = lvl.title;
+    document.getElementById('factory-desc').textContent = lvl.desc;
+
+    factoryGraph.minX = lvl.bounds.minX;
+    factoryGraph.maxX = lvl.bounds.maxX;
+    factoryGraph.minY = lvl.bounds.minY;
+    factoryGraph.maxY = lvl.bounds.maxY;
+    factoryGraph.m = lvl.m;
+    factoryGraph.b = lvl.b;
+    factoryGraph.showLine = lvl.mode === 'debug';
+    factoryGraph.showStairs = false;
+    factoryGraph.referenceLine = null;
+
+    const ruleEl = document.getElementById('machine-rule');
+    const ruleBuilder = document.getElementById('factory-rule-builder');
+
+    if (lvl.mode === 'deduce') {
+      ruleEl.innerHTML = `<span class="hl-m">?</span>x + <span class="hl-b">?</span>`;
+      ruleBuilder.classList.remove('hidden');
+      document.getElementById('factory-input-m').value = '';
+      document.getElementById('factory-input-b').value = '';
+    } else {
+      ruleEl.innerHTML = MathUtils.formatColorEquation(lvl.m, lvl.b, 'y', 'x', !!lvl.preferDecimal);
+      ruleBuilder.classList.add('hidden');
+    }
+
+    document.getElementById('machine-in').textContent = '?';
+    document.getElementById('machine-out').textContent = '?';
+    document.getElementById('machine-trace').textContent =
+      lvl.mode === 'deduce'
+        ? 'Study how y changes between rows to deduce m, then find y when x = 0 for b!'
+        : 'Click or type in any row to trace how the machine turns input x into output y.';
+
+    const tbody = document.getElementById('factory-tbody');
+    tbody.innerHTML = '';
+
+    lvl.inputs.forEach((xVal, rowIdx) => {
+      const trueY = lvl.m * xVal + lvl.b;
+      const tr = document.createElement('tr');
+
+      if (lvl.mode === 'deduce') {
+        tr.innerHTML = `
+          <td><strong>${MathUtils.formatNum(xVal, true)}</strong></td>
+          <td><strong>${MathUtils.formatNum(trueY, !!lvl.preferDecimal)}</strong></td>
+          <td class="small-note">${rowIdx > 0 ? `Δx = +${xVal - lvl.inputs[rowIdx - 1]}, Δy = ${MathUtils.formatNum(trueY - (lvl.m * lvl.inputs[rowIdx - 1] + lvl.b), true)}` : 'Start row'}</td>
+        `;
+      } else {
+        const prefill = lvl.mode === 'debug' ? String(lvl.buggyOutputs[rowIdx]) : '';
+        tr.innerHTML = `
+          <td><strong>${MathUtils.formatNum(xVal, true)}</strong></td>
+          <td><input type="text" class="table-input" data-row="${rowIdx}" value="${prefill}" placeholder="?" aria-label="Output for x=${xVal}" /></td>
+          <td class="row-status-cell">${lvl.mode === 'debug' ? '<span class="hl-err">Buggy!</span>' : '<span class="small-note">Waiting</span>'}</td>
+        `;
+        const inp = tr.querySelector('input');
+        inp.addEventListener('focus', () => traceFactoryRow(lvl, xVal, inp.value));
+        inp.addEventListener('input', () => {
+          traceFactoryRow(lvl, xVal, inp.value);
+          updateFactoryGraphLive(lvl);
+        });
+      }
+      tbody.appendChild(tr);
+    });
+
+    setFeedback('factory-feedback', '', '');
+    document.getElementById('factory-next-btn').classList.add('hidden');
+    renderLevelDots('factory-level-dots', GameData.FACTORY_LEVELS, idx, loadFactoryLevel);
+    updateFactoryGraphLive(lvl);
+    setTimeout(() => factoryGraph.resize(), 20);
+  }
+
+  function traceFactoryRow(lvl, xVal, typedVal) {
+    document.getElementById('machine-in').textContent = MathUtils.formatNum(xVal, true);
+    document.getElementById('machine-out').textContent = typedVal.trim() || '?';
+    const mStr = MathUtils.formatNum(lvl.m, !!lvl.preferDecimal);
+    const bStr = lvl.b === 0 ? '' : (lvl.b > 0 ? ` + ${MathUtils.formatNum(lvl.b, !!lvl.preferDecimal)}` : ` − ${MathUtils.formatNum(Math.abs(lvl.b), !!lvl.preferDecimal)}`);
+    document.getElementById('machine-trace').textContent = `Plug in x = ${xVal}:  y = (${mStr})(${xVal})${bStr}`;
+  }
+
+  function updateFactoryGraphLive(lvl) {
+    const pts = [];
+    if (lvl.mode === 'deduce') {
+      lvl.inputs.forEach((x) => {
+        pts.push({ x, y: lvl.m * x + lvl.b, status: 'ok' });
+      });
+    } else {
+      const inputs = document.querySelectorAll('#factory-tbody .table-input');
+      inputs.forEach((inp, i) => {
+        const x = lvl.inputs[i];
+        const val = MathUtils.parseNumber(inp.value);
+        if (!Number.isNaN(val)) {
+          const isRight = MathUtils.approxEqual(val, lvl.m * x + lvl.b, 0.01);
+          pts.push({ x, y: val, status: isRight ? 'ok' : (lvl.mode === 'debug' ? 'bad' : 'neutral') });
+        }
+      });
+    }
+    factoryGraph.points = pts;
+    factoryGraph.draw();
+  }
+
+  function checkFactoryLevel() {
+    const lvl = GameData.FACTORY_LEVELS[state.factoryIdx];
+
+    if (lvl.mode === 'deduce') {
+      const mVal = MathUtils.parseNumber(document.getElementById('factory-input-m').value);
+      const bVal = MathUtils.parseNumber(document.getElementById('factory-input-b').value);
+      if (Number.isNaN(mVal) || Number.isNaN(bVal)) {
+        AudioFX.error();
+        setFeedback('factory-feedback', 'error', 'Enter numbers for both <strong class="hl-m">m</strong> and <strong class="hl-b">b</strong> (fractions like <code>-1/2</code> work too!).');
+        return;
+      }
+      const mOk = MathUtils.approxEqual(mVal, lvl.m, 0.01);
+      const bOk = MathUtils.approxEqual(bVal, lvl.b, 0.01);
+      if (mOk && bOk) {
+        if (factorySolved) return;
+        factorySolved = true;
+        document.getElementById('factory-check-btn').disabled = true;
+        AudioFX.success();
+        factoryGraph.showLine = true;
+        factoryGraph.draw();
+        factoryGraph.burst(lvl.inputs.map((x) => ({ x, y: lvl.m * x + lvl.b })));
+        document.getElementById('machine-rule').innerHTML = MathUtils.formatColorEquation(lvl.m, lvl.b);
+        markCleared(lvl.id);
+        renderLevelDots('factory-level-dots', GameData.FACTORY_LEVELS, state.factoryIdx, loadFactoryLevel);
+        setFeedback('factory-feedback', 'success', `⚙️ <strong>Rule Cracked!</strong> <code>${MathUtils.formatPlainEquation(lvl.m, lvl.b)}</code> passes through every single row in the table!`);
+        const nb = document.getElementById('factory-next-btn');
+        nb.textContent = state.factoryIdx < GameData.FACTORY_LEVELS.length - 1 ? 'Next Level →' : 'World 2 Complete! Back to Map';
+        nb.classList.remove('hidden');
+      } else {
+        AudioFX.error();
+        resetStreak();
+        const msg = !mOk
+          ? `Check your rate of change <strong class="hl-m">m</strong>: divide Δy by Δx between any two rows.`
+          : `Rate <strong class="hl-m">m</strong> is right! Now check <strong class="hl-b">b</strong>: what is y when x = 0?`;
+        setFeedback('factory-feedback', 'error', msg);
+      }
+      return;
+    }
+
+    // fill or debug mode
+    const rows = document.querySelectorAll('#factory-tbody tr');
+    let allOk = true;
+    const pts = [];
+
+    rows.forEach((tr, i) => {
+      const x = lvl.inputs[i];
+      const expected = lvl.m * x + lvl.b;
+      const inp = tr.querySelector('.table-input');
+      const statusCell = tr.querySelector('.row-status-cell');
+      const val = MathUtils.parseNumber(inp.value);
+      const ok = !Number.isNaN(val) && MathUtils.approxEqual(val, expected, 0.01);
+
+      inp.classList.toggle('correct', ok);
+      inp.classList.toggle('wrong', !ok);
+      tr.classList.toggle('row-ok', ok);
+      tr.classList.toggle('row-buggy', !ok);
+      statusCell.innerHTML = ok ? '<span class="hl-ok">✓ Aligned</span>' : '<span class="hl-err">✗ Off-line</span>';
+
+      if (!ok) allOk = false;
+      if (!Number.isNaN(val)) pts.push({ x, y: val, status: ok ? 'ok' : 'bad' });
+    });
+
+    factoryGraph.points = pts;
+    if (allOk) {
+      if (factorySolved) return;
+      factorySolved = true;
+      document.getElementById('factory-check-btn').disabled = true;
+      AudioFX.success();
+      factoryGraph.showLine = true;
+      factoryGraph.draw();
+      factoryGraph.burst(pts);
+      markCleared(lvl.id);
+      renderLevelDots('factory-level-dots', GameData.FACTORY_LEVELS, state.factoryIdx, loadFactoryLevel);
+      setFeedback('factory-feedback', 'success', `⚙️ <strong>Machine Calibrated!</strong> Look at the graph — every single (x, y) pair lines up cleanly on <code>${MathUtils.formatPlainEquation(lvl.m, lvl.b, 'y', 'x', !!lvl.preferDecimal)}</code>!`);
+      const nb = document.getElementById('factory-next-btn');
+      nb.textContent = state.factoryIdx < GameData.FACTORY_LEVELS.length - 1 ? 'Next Level →' : 'World 2 Complete! Back to Map';
+      nb.classList.remove('hidden');
+    } else {
+      AudioFX.error();
+      resetStreak();
+      factoryGraph.draw();
+      setFeedback('factory-feedback', 'error', `Some outputs are off the line! Look at the red dots and re-check the highlighted rows.`);
+    }
+  }
+
+  // ==================== WORLD 3: STORY BUILDER ====================
+  let storyEqLocked = false;
+  let storySolved = false;
+
+  function initStory() {
+    document.getElementById('story-hint-1').addEventListener('click', () => {
+      const lvl = GameData.STORY_LEVELS[state.storyIdx];
+      AudioFX.hint();
+      setFeedback('story-feedback', 'hint', `💡 <strong>Hint:</strong> ${lvl.hint1}`);
+    });
+    document.getElementById('story-check-1').addEventListener('click', checkStoryStep1);
+    document.getElementById('story-check-2').addEventListener('click', checkStoryStep2);
+    ['story-input-m', 'story-input-b'].forEach((id) => {
+      document.getElementById(id).addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') checkStoryStep1();
+      });
+    });
+    document.getElementById('story-input-q2').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkStoryStep2();
+    });
+    document.getElementById('story-next-btn').addEventListener('click', () => {
+      if (state.storyIdx < GameData.STORY_LEVELS.length - 1) {
+        loadStoryLevel(state.storyIdx + 1);
+      } else {
+        showView('home');
+      }
+    });
+    document.getElementById('story-scrubber').addEventListener('input', () => {
+      drawStorySimulation();
+    });
+  }
+
+  function loadStoryLevel(idx) {
+    state.storyIdx = idx;
+    storyEqLocked = false;
+    storySolved = false;
+    document.getElementById('story-check-2').disabled = false;
+    const lvl = GameData.STORY_LEVELS[idx];
+    document.getElementById('story-level-badge').textContent = `Level ${idx + 1} / ${GameData.STORY_LEVELS.length}`;
+    document.getElementById('story-tag').textContent = lvl.tag;
+    document.getElementById('story-title').textContent = lvl.title;
+    document.getElementById('story-prompt').textContent = lvl.prompt;
+    document.getElementById('story-var-y').textContent = lvl.varY;
+    document.getElementById('story-var-x').textContent = lvl.varX;
+    document.getElementById('story-input-m').value = '';
+    document.getElementById('story-input-b').value = '';
+    document.getElementById('story-input-m').disabled = false;
+    document.getElementById('story-input-b').disabled = false;
+    document.getElementById('story-check-1').disabled = false;
+
+    const step2 = document.getElementById('story-step-2');
+    step2.classList.add('locked');
+    document.getElementById('story-q2-text').textContent = lvl.q2Text;
+    document.getElementById('story-q2-unit').textContent = lvl.q2Unit;
+    document.getElementById('story-input-q2').value = '';
+    document.getElementById('story-shortcut').classList.add('hidden');
+    document.getElementById('story-next-btn').classList.add('hidden');
+    setFeedback('story-feedback', '', '');
+
+    const scrubber = document.getElementById('story-scrubber');
+    scrubber.min = String(lvl.xMin);
+    scrubber.max = String(lvl.xMax);
+    scrubber.step = String(lvl.xStep);
+    scrubber.value = String(lvl.xMin);
+    document.getElementById('story-scrubber-label').textContent = `Explore ${lvl.varX} (${lvl.xUnit}):`;
+
+    renderLevelDots('story-level-dots', GameData.STORY_LEVELS, idx, loadStoryLevel);
+    setTimeout(drawStorySimulation, 20);
+  }
+
+  function checkStoryStep1() {
+    const lvl = GameData.STORY_LEVELS[state.storyIdx];
+    const mVal = MathUtils.parseNumber(document.getElementById('story-input-m').value);
+    const bVal = MathUtils.parseNumber(document.getElementById('story-input-b').value);
+
+    if (Number.isNaN(mVal) || Number.isNaN(bVal)) {
+      AudioFX.error();
+      setFeedback('story-feedback', 'error', 'Enter both the rate of change (<strong class="hl-m">m</strong>) and the initial value (<strong class="hl-b">b</strong>).');
+      return;
+    }
+
+    const mOk = MathUtils.approxEqual(mVal, lvl.m, 0.01);
+    const bOk = MathUtils.approxEqual(bVal, lvl.b, 0.01);
+
+    if (mOk && bOk) {
+      AudioFX.correct();
+      storyEqLocked = true;
+      document.getElementById('story-input-m').disabled = true;
+      document.getElementById('story-input-b').disabled = true;
+      document.getElementById('story-check-1').disabled = true;
+      document.getElementById('story-step-2').classList.remove('locked');
+      const eq = MathUtils.formatPlainEquation(lvl.m, lvl.b, lvl.varY, lvl.varX, !!lvl.preferDecimal);
+      setFeedback('story-feedback', 'success', `✓ <strong>Equation Locked:</strong> <code>${eq}</code>! Now drag the simulation slider or calculate to solve Step 2.`);
+      drawStorySimulation();
+    } else {
+      AudioFX.error();
+      resetStreak();
+      let msg = '';
+      if (!mOk && MathUtils.approxEqual(Math.abs(mVal), Math.abs(lvl.m), 0.01)) {
+        msg = `Watch the sign on <strong class="hl-m">m</strong>! Is the quantity increasing (+) or decreasing (−)?`;
+      } else if (!mOk) {
+        msg = `Re-check the <strong class="hl-m">rate of change (m)</strong> — how much does ${lvl.varY} change per 1 ${lvl.xUnit.replace(/s$/, '')}?`;
+      } else {
+        msg = `Rate <strong class="hl-m">m</strong> is right! Now check the <strong class="hl-b">initial value (b)</strong> — what is ${lvl.varY} when ${lvl.varX} = 0?`;
+      }
+      setFeedback('story-feedback', 'error', msg);
+    }
+  }
+
+  function checkStoryStep2() {
+    const lvl = GameData.STORY_LEVELS[state.storyIdx];
+    const ans = MathUtils.parseNumber(document.getElementById('story-input-q2').value);
+    if (Number.isNaN(ans)) {
+      AudioFX.error();
+      setFeedback('story-feedback', 'error', 'Type a number for your answer!');
+      return;
+    }
+    if (MathUtils.approxEqual(ans, lvl.q2Answer, 0.02)) {
+      if (storySolved) return;
+      storySolved = true;
+      document.getElementById('story-check-2').disabled = true;
+      AudioFX.success();
+      markCleared(lvl.id);
+      renderLevelDots('story-level-dots', GameData.STORY_LEVELS, state.storyIdx, loadStoryLevel);
+      const sc = document.getElementById('story-shortcut');
+      sc.innerHTML = `✨ <strong>Intuition Boost:</strong> ${lvl.shortcut}`;
+      sc.classList.remove('hidden');
+      setFeedback('story-feedback', 'success', `🎉 <strong>Nailed it!</strong> ${MathUtils.formatNum(lvl.q2Answer, true)} ${lvl.q2Unit}.`);
+      const nb = document.getElementById('story-next-btn');
+      nb.textContent = state.storyIdx < GameData.STORY_LEVELS.length - 1 ? 'Next Story →' : 'World 3 Complete! Back to Map';
+      nb.classList.remove('hidden');
+    } else {
+      AudioFX.error();
+      resetStreak();
+      setFeedback('story-feedback', 'error', `Not quite! Try dragging the simulation slider to the exact ${lvl.xUnit} in the question to check the values.`);
+    }
+  }
+
+  function drawStorySimulation() {
+    const lvl = GameData.STORY_LEVELS[state.storyIdx];
+    const canvas = document.getElementById('story-sim-canvas');
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(280, Math.round(rect.width || 440));
+    const h = Math.max(210, Math.round(rect.height || 330));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const xVal = parseFloat(document.getElementById('story-scrubber').value);
+    const yVal = lvl.m * xVal + lvl.b;
+    const isLight = document.body.classList.contains('theme-light');
+
+    document.getElementById('story-scrubber-val').textContent = `${xVal} ${lvl.xUnit}`;
+    document.getElementById('story-sim-readout').textContent = `${lvl.varX} = ${xVal} → ${lvl.varY} = ${Number(yVal.toFixed(2)).toLocaleString()} ${lvl.yUnit}`;
+
+    // Background
+    ctx.fillStyle = isLight ? '#f8fafc' : '#0e1629';
+    ctx.fillRect(0, 0, w, h);
+
+    const splitX = Math.round(w * 0.44);
+
+    // Left Half: Custom Visual Metaphor
+    ctx.save();
+    ctx.fillStyle = isLight ? '#eef2ff' : '#131f3a';
+    ctx.fillRect(12, 12, splitX - 18, h - 24);
+    ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(148,163,184,0.2)';
+    ctx.strokeRect(12, 12, splitX - 18, h - 24);
+
+    const cx = 12 + (splitX - 18) / 2;
+    const baseY = h - 30;
+    const maxVisH = h - 76;
+    const yMinAll = Math.min(lvl.b, lvl.m * lvl.xMax + lvl.b, 0);
+    const yMaxAll = Math.max(lvl.b, lvl.m * lvl.xMax + lvl.b);
+    const frac = Math.max(0.02, Math.min(1, (yVal - yMinAll) / (yMaxAll - yMinAll || 1)));
+
+    if (lvl.visualType === 'giraffe') {
+      // Growing giraffe neck & ruler!
+      const gH = Math.max(40, frac * maxVisH);
+      // Ground
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(20, baseY, splitX - 34, 6);
+      // Body & legs
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(cx - 18, baseY - 30, 36, 18);
+      ctx.fillRect(cx - 15, baseY - 12, 6, 12);
+      ctx.fillRect(cx + 9, baseY - 12, 6, 12);
+      // Neck growing up to gH
+      const neckTop = baseY - gH;
+      ctx.fillRect(cx + 4, neckTop + 12, 10, Math.max(12, gH - 42));
+      // Head
+      ctx.beginPath();
+      ctx.roundRect(cx + 1, neckTop, 22, 14, 5);
+      ctx.fill();
+      // Spots
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.arc(cx - 5, baseY - 21, 3, 0, Math.PI * 2);
+      ctx.arc(cx + 9, neckTop + 26, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Height line
+      ctx.strokeStyle = '#22d3ee';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(22, neckTop);
+      ctx.lineTo(cx, neckTop);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = '700 12px Consolas, monospace';
+      ctx.fillText(`${yVal.toFixed(1)} ft`, 24, neckTop - 6);
+    } else if (lvl.visualType === 'pool' || lvl.visualType === 'bottle' || lvl.visualType === 'battery') {
+      // Tank / Bottle / Battery fill gauge
+      const tankW = 76;
+      const tankH = maxVisH - 12;
+      const tx = cx - tankW / 2;
+      const ty = baseY - tankH;
+      const fillH = Math.max(0, (yVal / yMaxAll) * tankH);
+      const fillCol = lvl.visualType === 'battery'
+        ? (yVal <= 20 ? '#fb7185' : '#34d399')
+        : '#22d3ee';
+
+      ctx.strokeStyle = isLight ? '#334155' : '#94a3b8';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(tx, ty, tankW, tankH);
+      ctx.fillStyle = fillCol;
+      ctx.globalAlpha = 0.78;
+      ctx.fillRect(tx + 2, ty + tankH - fillH, tankW - 4, fillH);
+      ctx.globalAlpha = 1;
+
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+      ctx.font = '700 13px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${Math.round(yVal).toLocaleString()} ${lvl.yUnit}`, cx, ty - 8);
+    } else if (lvl.visualType === 'plane') {
+      // Flight track bar
+      const trackY = h / 2;
+      const left = 26, right = splitX - 24;
+      ctx.strokeStyle = '#64748b';
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(left, trackY);
+      ctx.lineTo(right, trackY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const px = left + (xVal / lvl.xMax) * (right - left);
+      ctx.font = '26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✈️', px, trackY + 9);
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = '700 13px Consolas, monospace';
+      ctx.fillText(`${Math.round(yVal)} mi`, cx, trackY - 26);
+    } else {
+      // Rewards card bar
+      const barH = Math.max(8, (yVal / yMaxAll) * (maxVisH - 16));
+      const bStartH = (lvl.b / yMaxAll) * (maxVisH - 16);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(cx - 26, baseY - bStartH, 52, bStartH);
+      if (barH > bStartH) {
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(cx - 26, baseY - barH, 52, barH - bStartH);
+      }
+      ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+      ctx.font = '700 13px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${Math.round(yVal)} pts`, cx, baseY - barH - 8);
+    }
+    ctx.restore();
+
+    // Right Half: Live Mini Linear Graph
+    const gx0 = splitX + 36;
+    const gx1 = w - 18;
+    const gy0 = 26;
+    const gy1 = h - 34;
+
+    ctx.strokeStyle = isLight ? '#334155' : '#94a3b8';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(gx0, gy0);
+    ctx.lineTo(gx0, gy1);
+    ctx.lineTo(gx1, gy1);
+    ctx.stroke();
+
+    const mapX = (xv) => gx0 + ((xv - lvl.xMin) / (lvl.xMax - lvl.xMin)) * (gx1 - gx0);
+    const yLo = Math.min(0, lvl.b, lvl.m * lvl.xMax + lvl.b);
+    const yHi = Math.max(lvl.b, lvl.m * lvl.xMax + lvl.b) * 1.08;
+    const mapY = (yv) => gy1 - ((yv - yLo) / (yHi - yLo || 1)) * (gy1 - gy0);
+
+    // Line
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(mapX(lvl.xMin), mapY(lvl.m * lvl.xMin + lvl.b));
+    ctx.lineTo(mapX(lvl.xMax), mapY(lvl.m * lvl.xMax + lvl.b));
+    ctx.stroke();
+
+    // Initial value pin (b)
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(mapX(0), mapY(lvl.b), 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Highlight comparison points if unlocked
+    if (storyEqLocked && lvl.q2Compare) {
+      lvl.q2Compare.forEach((cxv) => {
+        const cyv = lvl.m * cxv + lvl.b;
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(mapX(cxv), mapY(cyv), 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Current scrubbed point
+    const px = mapX(xVal);
+    const py = mapY(yVal);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(px, gy1);
+    ctx.lineTo(px, py);
+    ctx.lineTo(gx0, py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#22d3ee';
+    ctx.beginPath();
+    ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Axis labels
+    ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+    ctx.font = '600 11px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${lvl.varX} (${lvl.xUnit})`, (gx0 + gx1) / 2, h - 10);
+    ctx.textAlign = 'left';
+    ctx.fillText(`${lvl.varY} (${lvl.yUnit})`, gx0 + 4, gy0 - 8);
+  }
+
+  // ==================== WORLD 4: DOMAIN BOUNCER ====================
+  let domCandIdx = 0;
+  let domLog = [];
+
+  function loadDomainLevel(idx) {
+    state.domainIdx = idx;
+    const lvl = GameData.DOMAIN_LEVELS[idx];
+    document.getElementById('domain-level-badge').textContent = `Level ${idx + 1} / ${GameData.DOMAIN_LEVELS.length}`;
+    renderLevelDots('domain-level-dots', GameData.DOMAIN_LEVELS, idx, loadDomainLevel);
+
+    const stage = document.getElementById('domain-stage');
+    if (lvl.type === 'continuous-inspector') {
+      renderContinuousInspector(lvl, stage);
+      return;
+    }
+
+    domCandIdx = 0;
+    domLog = [];
+    renderBouncerStage(lvl, stage);
+  }
+
+  function renderBouncerStage(lvl, stage) {
+    const doneQueue = domCandIdx >= lvl.candidates.length;
+    const cand = !doneQueue ? lvl.candidates[domCandIdx] : null;
+    const outVal = cand ? Number((lvl.m * cand.x + lvl.b).toFixed(2)) : 0;
+
+    stage.innerHTML = `
+      <div class="mission-card">
+        <div class="mission-tag">${lvl.tag}</div>
+        <h3>${lvl.title}</h3>
+        <p>${lvl.story}</p>
+      </div>
+      <div class="bouncer-grid">
+        <div class="gate-card">
+          <div class="card-label">${doneQueue ? 'GATE CHECK COMPLETE — FINAL VERDICT' : `INPUT AT THE GATE (${domCandIdx + 1} / ${lvl.candidates.length})`}</div>
+          ${!doneQueue ? `
+            <div class="candidate-stage">
+              <div class="candidate-badge">CANDIDATE INPUT</div>
+              <div class="candidate-value">x = ${cand.x} ${lvl.xLabel}</div>
+              <div class="candidate-result">Produces output: y = ${lvl.yPrefix}${outVal}${lvl.yUnit}</div>
+            </div>
+            <div class="action-row">
+              <button class="btn btn-success" id="btn-dom-allow">✓ ALLOW IN</button>
+              <button class="btn btn-danger" id="btn-dom-reject">✕ REJECT</button>
+            </div>
+          ` : `
+            <div>
+              <p style="font-weight:700;margin-bottom:8px;">${lvl.summaryQ}</p>
+              <div class="number-type-grid" id="dom-choices">
+                ${lvl.choices.map((c) => `
+                  <button class="choice-card" data-cid="${c.id}">
+                    ${c.label}
+                    <span class="choice-sub">${c.sub}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `}
+          <div class="feedback-box" id="domain-feedback"></div>
+          <div class="action-row">
+            <button class="btn btn-success hidden" id="domain-next-btn">Next Gate →</button>
+          </div>
+        </div>
+
+        <div class="gate-card">
+          <div class="card-label">BOUNCER LOG</div>
+          <div class="gate-log">
+            ${domLog.length === 0 ? '<div class="small-note">Inspect each candidate input on the left — your decisions will appear here!</div>' : domLog.map((item) => `
+              <div class="log-item ${item.ok ? 'log-ok' : 'log-bad'}">
+                <div>
+                  <strong>x = ${item.x}</strong> (${item.expectedAllow ? 'Valid' : 'Invalid'})<br/>
+                  <span class="small-note">${item.why}</span>
+                </div>
+                <span class="${item.ok ? 'hl-ok' : 'hl-err'}">${item.ok ? '✓' : '↺'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (!doneQueue) {
+      const handleDecision = (userAllows) => {
+        const right = userAllows === cand.allow;
+        if (right) {
+          AudioFX.correct();
+          domLog.unshift({ x: cand.x, expectedAllow: cand.allow, why: cand.why, ok: true });
+          domCandIdx += 1;
+          renderBouncerStage(lvl, stage);
+          setFeedback('domain-feedback', 'success', `✓ <strong>Good call!</strong> ${cand.why}`);
+        } else {
+          AudioFX.error();
+          resetStreak();
+          setFeedback('domain-feedback', 'error', `Not quite! Think about the real-world meaning: ${cand.why} Try the other button!`);
+        }
+      };
+      document.getElementById('btn-dom-allow').addEventListener('click', () => handleDecision(true));
+      document.getElementById('btn-dom-reject').addEventListener('click', () => handleDecision(false));
+    } else {
+      let domainVerdictSolved = false;
+      document.querySelectorAll('#dom-choices .choice-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (domainVerdictSolved) return;
+          const cid = btn.dataset.cid;
+          const choice = lvl.choices.find((c) => c.id === cid);
+          if (choice.correct) {
+            domainVerdictSolved = true;
+            AudioFX.success();
+            btn.classList.add('correct');
+            markCleared(lvl.id);
+            renderLevelDots('domain-level-dots', GameData.DOMAIN_LEVELS, state.domainIdx, loadDomainLevel);
+            setFeedback('domain-feedback', 'success', `🛡️ <strong>Gate Secured!</strong> ${lvl.summaryExplain}`);
+            const nb = document.getElementById('domain-next-btn');
+            nb.textContent = state.domainIdx < GameData.DOMAIN_LEVELS.length - 1 ? 'Next Gate →' : 'World 4 Complete!';
+            nb.classList.remove('hidden');
+            nb.addEventListener('click', () => {
+              if (state.domainIdx < GameData.DOMAIN_LEVELS.length - 1) loadDomainLevel(state.domainIdx + 1);
+              else showView('home');
+            });
+          } else {
+            AudioFX.error();
+            resetStreak();
+            btn.classList.add('wrong');
+            setFeedback('domain-feedback', 'error', `Check your Bouncer Log on the right — see which values were allowed and which were blocked!`);
+          }
+        });
+      });
+    }
+  }
+
+  // Special Level 5 in World 4: Continuous vs Discrete (Directly models Page 272 #9!)
+  function renderContinuousInspector(lvl, stage) {
+    const selected = new Set();
+    stage.innerHTML = `
+      <div class="mission-card">
+        <div class="mission-tag">${lvl.tag}</div>
+        <h3>${lvl.title}</h3>
+        <p>${lvl.story}</p>
+      </div>
+
+      <div class="rep-compare-grid">
+        <div class="rep-box" data-rep="equation">
+          <div class="card-label">1. EQUATION</div>
+          <div class="equation-mid">${MathUtils.formatColorEquation(2, 1)}</div>
+          <div class="small-note">Test ANY input (even weird decimals!):</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" class="table-input" id="ci-x-test" value="3.75" style="width:88px;" />
+            <span class="small-note" id="ci-y-out">→ y = 8.5</span>
+          </div>
+          <button class="btn btn-ghost btn-sm ci-pick" data-rep="equation">Select Equation</button>
+        </div>
+
+        <div class="rep-box" data-rep="graph">
+          <div class="card-label">2. CONTINUOUS GRAPH</div>
+          <canvas id="ci-graph-canvas" width="240" height="170" style="width:100%;border-radius:8px;"></canvas>
+          <div class="small-note">A solid line with arrows represents every point in between &amp; forever!</div>
+          <button class="btn btn-ghost btn-sm ci-pick" data-rep="graph">Select Graph</button>
+        </div>
+
+        <div class="rep-box" data-rep="table">
+          <div class="card-label">3. FUNCTION TABLE</div>
+          <table class="fn-table compact-table">
+            <thead><tr><th>x</th><th>y</th></tr></thead>
+            <tbody>
+              <tr><td>0</td><td>1</td></tr>
+              <tr><td>1</td><td>3</td></tr>
+              <tr><td>2</td><td>5</td></tr>
+              <tr><td>3</td><td>7</td></tr>
+            </tbody>
+          </table>
+          <div class="small-note">Can a table ever list all infinitely many numbers like 1.001, 1.002, ...?</div>
+          <button class="btn btn-ghost btn-sm ci-pick" data-rep="table">Select Table</button>
+        </div>
+      </div>
+
+      <div class="gate-card">
+        <div class="feedback-box" id="ci-feedback"></div>
+        <div class="action-row">
+          <button class="btn btn-primary" id="ci-check">Submit Selected Representations</button>
+          <button class="btn btn-success hidden" id="ci-done">World 4 Complete! Back to Map</button>
+        </div>
+      </div>
+    `;
+
+    // Mini continuous graph
+    const g = new GraphEngine.CoordinateGraph(document.getElementById('ci-graph-canvas'), {
+      minX: -4, maxX: 4, minY: -5, maxY: 7,
+      m: 2, b: 1, showStairs: false, interactive: false
+    });
+    setTimeout(() => g.resize(), 20);
+
+    document.getElementById('ci-x-test').addEventListener('input', (e) => {
+      const v = MathUtils.parseNumber(e.target.value);
+      document.getElementById('ci-y-out').textContent = Number.isNaN(v) ? '→ ?' : `→ y = ${Number((2 * v + 1).toFixed(4))}`;
+    });
+
+    stage.querySelectorAll('.ci-pick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rep = btn.dataset.rep;
+        const box = btn.closest('.rep-box');
+        if (selected.has(rep)) {
+          selected.delete(rep);
+          box.classList.remove('selected');
+          btn.textContent = `Select ${rep[0].toUpperCase() + rep.slice(1)}`;
+        } else {
+          selected.add(rep);
+          box.classList.add('selected');
+          btn.textContent = `✓ Selected`;
+        }
+        AudioFX.tick();
+      });
+    });
+
+    document.getElementById('ci-check').addEventListener('click', () => {
+      const hasEq = selected.has('equation');
+      const hasGr = selected.has('graph');
+      const hasTb = selected.has('table');
+      if (hasEq && hasGr && !hasTb) {
+        AudioFX.success();
+        markCleared(lvl.id);
+        renderLevelDots('domain-level-dots', GameData.DOMAIN_LEVELS, state.domainIdx, loadDomainLevel);
+        setFeedback('ci-feedback', 'success', `🏆 <strong>Exact! BOTH the Equation AND the Continuous Graph</strong> show all infinitely many solutions (every point along the unbroken line with arrows). A <strong>table</strong> can only list a finite sample of rows!`);
+        document.getElementById('ci-done').classList.remove('hidden');
+      } else {
+        AudioFX.error();
+        resetStreak();
+        if (hasTb) {
+          setFeedback('ci-feedback', 'error', `Wait — can a <strong>table</strong> ever show infinitely many solutions? It only shows a handful of rows!`);
+        } else if (hasEq && !hasGr) {
+          setFeedback('ci-feedback', 'error', `You’re half right! The equation works, AND look closely at the <strong>continuous graph</strong>: every unbroken point along the line with arrows is a solution too!`);
+        } else {
+          setFeedback('ci-feedback', 'error', `Hint: Select the TWO representations that capture every possible value (including all decimals and values extending forever).`);
+        }
+      }
+    });
+
+    document.getElementById('ci-done').addEventListener('click', () => showView('home'));
+  }
+
+  // ==================== WORLD 5: LINEAR BLITZ ====================
+  function renderBlitzStart() {
+    document.getElementById('blitz-score').textContent = '0';
+    document.getElementById('blitz-combo').textContent = '×1';
+    document.getElementById('blitz-timer').textContent = '90s';
+    document.getElementById('blitz-timer-pill').classList.remove('urgent');
+
+    const c = document.getElementById('blitz-container');
+    c.innerHTML = `
+      <div class="blitz-card">
+        <div class="eyebrow">MIXED LINEAR MASTERY</div>
+        <h2 style="font-size:1.7rem;margin-bottom:8px;">Ready for Linear Blitz?</h2>
+        <p style="color:var(--text-muted);max-width:52ch;margin:0 auto 20px;">
+          Rapid-fire graphs, function tables, proportional checks, and real-world rates. Build streaks for combo multipliers!
+          Best score: <strong class="hl-b">${state.bestBlitz}</strong>
+        </p>
+        <div class="action-row" style="max-width:440px;margin:0 auto;">
+          <button class="btn btn-primary" id="blitz-start-timed">⚡ 90s Arcade Sprint</button>
+          <button class="btn btn-ghost" id="blitz-start-chill">🧘 Chill Practice (No Timer)</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('blitz-start-timed').addEventListener('click', () => startBlitz(true));
+    document.getElementById('blitz-start-chill').addEventListener('click', () => startBlitz(false));
+  }
+
+  function startBlitz(timed) {
+    const bz = state.blitz;
+    bz.active = true;
+    bz.timed = timed;
+    bz.score = 0;
+    bz.combo = 1;
+    bz.timeLeft = 90;
+    bz.answered = 0;
+    bz.correct = 0;
+    bz.locked = false;
+
+    document.getElementById('blitz-timer-pill').classList.toggle('hidden', !timed);
+    document.getElementById('blitz-mode-badge').textContent = timed ? '90s Arcade Sprint' : 'Chill Practice';
+
+    if (bz.timerId) clearInterval(bz.timerId);
+    if (timed) {
+      bz.timerId = setInterval(() => {
+        bz.timeLeft -= 1;
+        document.getElementById('blitz-timer').textContent = `${bz.timeLeft}s`;
+        document.getElementById('blitz-timer-pill').classList.toggle('urgent', bz.timeLeft <= 15);
+        if (bz.timeLeft <= 0) {
+          clearInterval(bz.timerId);
+          bz.timerId = null;
+          endBlitz();
+        }
+      }, 1000);
+    }
+
+    nextBlitzQuestion();
+  }
+
+  function nextBlitzQuestion() {
+    const bz = state.blitz;
+    bz.locked = false;
+    const q = GameData.generateBlitzQuestion();
+    bz.currentQ = q;
+
+    document.getElementById('blitz-score').textContent = String(bz.score);
+    document.getElementById('blitz-combo').textContent = `×${bz.combo}`;
+
+    let visualHtml = '';
+    if (q.kind === 'graph') {
+      visualHtml = `<div class="blitz-visual-mini"><canvas id="blitz-q-canvas" width="260" height="240"></canvas></div>`;
+    } else if (q.kind === 'table') {
+      visualHtml = `
+        <div style="max-width:260px;margin:14px auto;">
+          <table class="fn-table compact-table">
+            <thead><tr><th>x</th><th>y</th></tr></thead>
+            <tbody>${q.rows.map((r) => `<tr><td>${r.x}</td><td>${MathUtils.formatNum(r.y)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const c = document.getElementById('blitz-container');
+    c.innerHTML = `
+      <div class="blitz-card">
+        <div class="eyebrow">QUESTION #${bz.answered + 1}</div>
+        <h3 style="font-size:1.25rem;">${q.prompt}</h3>
+        ${visualHtml}
+        <div class="blitz-options">
+          ${q.options.map((opt) => `<button class="blitz-opt" data-opt="${opt}">${opt}</button>`).join('')}
+        </div>
+        <div class="feedback-box" id="blitz-feedback" style="margin-top:14px;text-align:left;"></div>
+        <div class="action-row" style="margin-top:14px;justify-content:center;">
+          <button class="btn btn-primary hidden" id="blitz-next-q" style="max-width:220px;">Next Question →</button>
+          ${!bz.timed ? `<button class="btn btn-ghost" id="blitz-finish-chill">Finish Session</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    if (q.kind === 'graph') {
+      const g = new GraphEngine.CoordinateGraph(document.getElementById('blitz-q-canvas'), {
+        minX: -6, maxX: 6, minY: -6, maxY: 6,
+        m: q.m, b: q.b, showStairs: false, interactive: false
+      });
+      setTimeout(() => g.resize(), 15);
+    }
+
+    c.querySelectorAll('.blitz-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (bz.locked) return;
+        bz.locked = true;
+        bz.answered += 1;
+        const picked = btn.dataset.opt;
+        const ok = picked === q.answer;
+        if (ok) {
+          AudioFX.correct();
+          btn.classList.add('correct');
+          bz.correct += 1;
+          bz.score += 10 * bz.combo;
+          bz.combo = Math.min(5, bz.combo + 1);
+          state.streak += 1;
+          if (bz.score > state.bestBlitz) {
+            state.bestBlitz = bz.score;
+            saveProgress();
+          }
+          updateTopStats();
+          setFeedback('blitz-feedback', 'success', `✓ <strong>Correct!</strong> ${q.explain}`);
+          if (bz.timed) setTimeout(() => { if (bz.active) nextBlitzQuestion(); }, 950);
+          else document.getElementById('blitz-next-q').classList.remove('hidden');
+        } else {
+          AudioFX.error();
+          btn.classList.add('wrong');
+          bz.combo = 1;
+          resetStreak();
+          c.querySelectorAll('.blitz-opt').forEach((b) => {
+            if (b.dataset.opt === q.answer) b.classList.add('correct');
+          });
+          setFeedback('blitz-feedback', 'error', `Answer: <strong>${q.answer}</strong>. ${q.explain}`);
+          document.getElementById('blitz-next-q').classList.remove('hidden');
+        }
+        document.getElementById('blitz-score').textContent = String(bz.score);
+        document.getElementById('blitz-combo').textContent = `×${bz.combo}`;
+      });
+    });
+
+    document.getElementById('blitz-next-q').addEventListener('click', nextBlitzQuestion);
+    const fin = document.getElementById('blitz-finish-chill');
+    if (fin) fin.addEventListener('click', endBlitz);
+  }
+
+  function endBlitz() {
+    const bz = state.blitz;
+    bz.active = false;
+    if (bz.score > state.bestBlitz) state.bestBlitz = bz.score;
+    if (bz.score >= 50) markCleared('blitz-clear');
+    saveProgress();
+
+    const acc = bz.answered ? Math.round((bz.correct / bz.answered) * 100) : 0;
+    document.getElementById('blitz-container').innerHTML = `
+      <div class="blitz-card">
+        <div class="eyebrow">SESSION COMPLETE</div>
+        <h2 style="font-size:2rem;color:var(--cyan);margin-bottom:8px;">Score: ${bz.score}</h2>
+        <p style="color:var(--text-muted);margin-bottom:18px;">
+          Accuracy: <strong>${bz.correct} / ${bz.answered} (${acc}%)</strong> • All-Time Best: <strong class="hl-b">${state.bestBlitz}</strong>
+        </p>
+        <div class="action-row" style="max-width:420px;margin:0 auto;">
+          <button class="btn btn-primary" id="blitz-replay">Play Again</button>
+          <button class="btn btn-ghost" id="blitz-home">Back to Missions</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('blitz-replay').addEventListener('click', renderBlitzStart);
+    document.getElementById('blitz-home').addEventListener('click', () => showView('home'));
+  }
+
+  // ==================== SANDBOX LAB ====================
+  let sandboxGraph = null;
+  let sandboxReady = false;
+
+  function initSandbox() {
+    if (sandboxReady) return;
+    sandboxReady = true;
+
+    const canvas = document.getElementById('sandbox-canvas');
+    sandboxGraph = new GraphEngine.CoordinateGraph(canvas, {
+      minX: -8, maxX: 8, minY: -8, maxY: 8,
+      m: 0.5, b: 1,
+      interactive: true,
+      showStairs: true,
+      stepSnap: 0.5,
+      onChange: (m, b) => {
+        document.getElementById('sb-m1').value = String(m);
+        document.getElementById('sb-b1').value = String(b);
+        updateSandboxUI();
+      }
+    });
+
+    ['sb-m1', 'sb-b1', 'sb-m2', 'sb-b2'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', updateSandboxUI);
+    });
+    document.getElementById('sb-stairs').addEventListener('change', (e) => {
+      sandboxGraph.showStairs = e.target.checked;
+      sandboxGraph.draw();
+    });
+    document.getElementById('sb-discrete').addEventListener('change', (e) => {
+      sandboxGraph.discreteOnly = e.target.checked;
+      sandboxGraph.draw();
+    });
+    document.getElementById('sb-line2').addEventListener('change', (e) => {
+      document.getElementById('sb-line2-controls').classList.toggle('hidden', !e.target.checked);
+      updateSandboxUI();
+    });
+
+    updateSandboxUI();
+  }
+
+  function updateSandboxUI() {
+    const m1 = parseFloat(document.getElementById('sb-m1').value);
+    const b1 = parseFloat(document.getElementById('sb-b1').value);
+    const showL2 = document.getElementById('sb-line2').checked;
+    const m2 = parseFloat(document.getElementById('sb-m2').value);
+    const b2 = parseFloat(document.getElementById('sb-b2').value);
+
+    sandboxGraph.m = m1;
+    sandboxGraph.b = b1;
+    sandboxGraph.line2 = showL2 ? { m: m2, b: b2 } : null;
+    sandboxGraph.draw();
+
+    document.getElementById('sb-m1-val').textContent = MathUtils.formatNum(m1);
+    document.getElementById('sb-b1-val').textContent = MathUtils.formatNum(b1);
+    document.getElementById('sb-eq-1').innerHTML = MathUtils.formatColorEquation(m1, b1);
+
+    const { rise, run } = MathUtils.getRiseRun(m1);
+    document.getElementById('sb-breakdown-1').innerHTML =
+      `<span>Start: <strong class="hl-b">(0, ${MathUtils.formatNum(b1)})</strong></span> • <span>Rate: <strong class="hl-m">${rise >= 0 ? '+' : ''}${rise} per +${run}</strong></span>`;
+
+    const badge = document.getElementById('sandbox-prop-badge');
+    const isProp = MathUtils.approxEqual(b1, 0);
+    badge.textContent = isProp ? 'Proportional (y = mx)' : 'Nonproportional (y = mx + b)';
+    badge.classList.toggle('is-prop', isProp);
+
+    if (showL2) {
+      document.getElementById('sb-m2-val').textContent = MathUtils.formatNum(m2);
+      document.getElementById('sb-b2-val').textContent = MathUtils.formatNum(b2);
+      document.getElementById('sb-eq-2').textContent = MathUtils.formatPlainEquation(m2, b2);
+      const rel = document.getElementById('sb-relation-note');
+      if (MathUtils.approxEqual(m1, m2) && MathUtils.approxEqual(b1, b2)) {
+        rel.textContent = 'Same line! Both slope and y-intercept match.';
+      } else if (MathUtils.approxEqual(m1, m2)) {
+        rel.textContent = 'Parallel lines! Same rate of change (m), different initial value (b).';
+      } else if (MathUtils.approxEqual(b1, b2)) {
+        rel.textContent = `Same starting point (0, ${MathUtils.formatNum(b1)}), different slopes!`;
+      } else {
+        const ix = (b2 - b1) / (m1 - m2);
+        const iy = m1 * ix + b1;
+        rel.textContent = `Lines intersect at (${Number(ix.toFixed(2))}, ${Number(iy.toFixed(2))}).`;
+      }
+    }
+
+    // Live table
+    const tb = document.getElementById('sb-table-body');
+    tb.innerHTML = [-2, -1, 0, 1, 2, 3].map((x) => {
+      const y = m1 * x + b1;
+      const highlight = x === 0 ? 'style="color:var(--amber);font-weight:800;"' : '';
+      return `<tr ${highlight}><td>${x}</td><td>${MathUtils.formatNum(y)}</td><td class="hl-m">${x === -2 ? '—' : (m1 >= 0 ? '+' : '') + MathUtils.formatNum(m1)}</td></tr>`;
+    }).join('');
+  }
+
+  // ==================== MASTERY DASHBOARD ====================
+  function renderMastery() {
+    const grid = document.getElementById('mastery-grid');
+    const categories = [
+      {
+        title: 'Graphs ↔ Equations (Lesson 5-3)',
+        done: countWorldCleared('beam'),
+        total: GameData.BEAM_LEVELS.length,
+        detail: 'Identifying slope (m), y-intercept (b), rise/run staircases, and proportional vs. nonproportional graphs.'
+      },
+      {
+        title: 'Function Tables & Error Analysis (Lesson 5-2)',
+        done: countWorldCleared('factory'),
+        total: GameData.FACTORY_LEVELS.length,
+        detail: 'Evaluating linear functions with negatives, fractions, and decimals, deducing rules, and debugging swapped inputs/outputs.'
+      },
+      {
+        title: 'Real-World Verbal Models (Lessons 5-2 & 5-3)',
+        done: countWorldCleared('story'),
+        total: GameData.STORY_LEVELS.length,
+        detail: 'Translating word problems into y = mx + b and using constant rate of change to compare outputs.'
+      },
+      {
+        title: 'Appropriate Inputs & Continuous Solutions (Lesson 5-2)',
+        done: countWorldCleared('domain'),
+        total: GameData.DOMAIN_LEVELS.length,
+        detail: 'Choosing valid number types (positive integers, whole numbers, bounded rationals) and distinguishing equation/graph/table representations.'
+      }
+    ];
+
+    grid.innerHTML = categories.map((c) => {
+      const pct = Math.round((c.done / c.total) * 100);
+      return `
+        <div class="mastery-card">
+          <div class="card-label">${c.done} / ${c.total} MISSIONS CLEARED</div>
+          <h3>${c.title}</h3>
+          <div class="mastery-pct">${pct}%</div>
+          <div class="world-progress-bar">
+            <div class="world-progress-fill" style="width:${pct}%"></div>
+          </div>
+          <p class="small-note">${c.detail}</p>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ==================== BOOTSTRAP ====================
+  function init() {
+    loadProgress();
+    updateTopStats();
+    initHero();
+    initBeam();
+    initFactory();
+    initStory();
+    renderHome();
+
+    document.getElementById('btn-home').addEventListener('click', () => showView('home'));
+    document.querySelectorAll('[data-view]').forEach((el) => {
+      el.addEventListener('click', () => {
+        AudioFX.tick();
+        showView(el.dataset.view);
+      });
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      const on = AudioFX.toggle();
+      e.currentTarget.textContent = on ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', (e) => {
+      const light = document.body.classList.toggle('theme-light');
+      document.body.classList.toggle('theme-dark', !light);
+      state.theme = light ? 'light' : 'dark';
+      e.currentTarget.textContent = light ? '🌙' : '☀️';
+      saveProgress();
+      [heroGraph, beamGraph, factoryGraph, sandboxGraph].forEach((g) => g && g.draw());
+      if (state.view === 'story') drawStorySimulation();
+    });
+
+    document.getElementById('btn-reset-progress').addEventListener('click', () => {
+      if (!confirm('Reset all stars and high scores?')) return;
+      state.cleared = {};
+      state.streak = 0;
+      state.bestBlitz = 0;
+      saveProgress();
+      updateTopStats();
+      renderMastery();
+      renderHome();
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.view === 'home' && heroGraph) heroGraph.resize();
+      if (state.view === 'beam' && beamGraph) beamGraph.resize();
+      if (state.view === 'factory' && factoryGraph) factoryGraph.resize();
+      if (state.view === 'sandbox' && sandboxGraph) sandboxGraph.resize();
+      if (state.view === 'story') drawStorySimulation();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+</script>
+</body>
+</html>
